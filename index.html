@@ -1,0 +1,2345 @@
+<!doctype html>
+<html lang="en" data-bs-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orbit lab</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+<style>
+  :root { --ol-accent: #6ea8fe; }
+  body { background: #0f1115; }
+  .navbar { background: #161a22; border-bottom: 1px solid #262b36; }
+  .navbar-brand { font-weight: 700; letter-spacing: .02em; }
+  .xp-mini { width: 120px; height: 6px; }
+  .view { padding-top: 1.5rem; padding-bottom: 3rem; }
+  .card { background: #161a22; border-color: #262b36; }
+  .card-header, .card-footer { background: #1b202a; border-color: #262b36; }
+  .dg { width: 100%; max-width: 440px; height: auto; display: block; margin: 0 auto; }
+  .dg text { fill: #dee2e6; font: 15px system-ui, sans-serif; }
+  .dg .dim { fill: #8b949e; font-size: 13px; }
+  .dg .lbl { font-weight: 600; }
+  #p-prompt { font-size: 1.25rem; line-height: 1.55; }
+  .answer-group input { font-size: 1.6rem; }
+  .answer-group select { max-width: 11rem; font-size: 1.2rem; }
+  .tree-wrap svg { min-width: 640px; }
+  @media (max-width: 575.98px) {
+    .view { padding-top: 1rem; }
+    #p-prompt { font-size: 1.1rem; }
+    .answer-group input { font-size: 1.3rem; }
+    .answer-group select { max-width: 7.5rem; font-size: 1rem; }
+    .choice { font-size: 1.05rem; }
+    .miss-item .k { width: 7rem; }
+    .formula { font-size: 1.35rem; }
+  }
+  .choice { text-align: left; font-size: 1.15rem; }
+  .choice kbd, .btn kbd { background: #2b3140; color: #cfd6e4; font-size: .75em; margin-right: .4rem; }
+  .skill-card { cursor: pointer; transition: transform .15s ease, border-color .15s ease; height: 100%; }
+  .skill-card:hover, .skill-card:focus-visible { transform: translateY(-2px); border-color: var(--ol-accent); outline: none; }
+  .skill-card.mastered { border-color: #2f6f4f; }
+  .progress { background: #262b36; }
+  .ach { opacity: .35; }
+  .ach.on { opacity: 1; }
+  .ach .ach-dot { width: 2.2rem; height: 2.2rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: #262b36; font-weight: 700; }
+  .ach.on .ach-dot { background: #ffda6a; color: #1b1b1b; }
+  .worked { background: #11151c; border: 1px solid #262b36; border-radius: .5rem; padding: .75rem 1rem; }
+  .hint-item { border-left: 3px solid var(--ol-accent); padding-left: .75rem; margin-bottom: .75rem; }
+  .const-box code { color: #ffda6a; }
+  #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 2000; }
+  .shake { animation: shake .3s; }
+  @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+  .pop { animation: pop .35s ease; }
+  @keyframes pop { 0% { transform: scale(1); } 50% { transform: scale(1.06); } 100% { transform: scale(1); } }
+  .formula { font-size: 1.6rem; font-family: "Cambria Math", Georgia, serif; color: #ffda6a; }
+  .day-pill { min-width: 3.2rem; }
+  .miss-item .k { width: 9rem; color: #8b949e; flex-shrink: 0; }
+  .print-only { display: none; }
+  @media print {
+    @page { margin: 1.5cm; }
+    .navbar, .toast-container, #confetti, .no-print, .view:not(#view-missed), .modal { display: none !important; }
+    .print-only { display: block !important; }
+    html, body { min-width: 0 !important; background: #fff !important; color: #000 !important; }
+    main.container-xl { max-width: none; padding: 0; }
+    #view-missed { padding: 0 !important; }
+    #view-missed, #view-missed * { color: #000 !important; background: #fff !important; box-shadow: none !important; }
+    .miss-item { border: 1px solid #999 !important; break-inside: avoid; page-break-inside: avoid; margin-bottom: .6rem !important; }
+    .miss-item .badge { border: 1px solid #666; font-weight: 600; }
+    .miss-item .k { color: #444 !important; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ Navbar ============ -->
+<nav class="navbar navbar-expand-lg sticky-top">
+  <div class="container-xl">
+    <a class="navbar-brand" href="#" data-go="home">Orbit lab</a>
+    <span class="badge rounded-pill text-bg-dark border d-lg-none ms-auto me-2" id="nav-streak-m">Streak 0</span>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav-main" aria-controls="nav-main" aria-expanded="false" aria-label="Open menu"><span class="navbar-toggler-icon"></span></button>
+    <div class="collapse navbar-collapse" id="nav-main">
+    <ul class="navbar-nav me-auto">
+      <li class="nav-item"><a class="nav-link" href="#" data-go="home">Home</a></li>
+      <li class="nav-item"><a class="nav-link" href="#" data-go="practice">Practice</a></li>
+      <li class="nav-item"><a class="nav-link" href="#" data-go="formulas">Formulas</a></li>
+      <li class="nav-item"><a class="nav-link" href="#" data-go="test">Practice test</a></li>
+      <li class="nav-item"><a class="nav-link" href="#" data-go="missed">Missed <span class="badge rounded-pill text-bg-danger" id="nav-missed" hidden></span></a></li>
+    </ul>
+    <div class="d-flex flex-wrap align-items-center gap-3 py-2 py-lg-0">
+      <div class="text-lg-end small">
+        <div><span id="nav-level" class="fw-semibold"></span> <span id="nav-xp" class="text-body-secondary"></span></div>
+        <div class="progress xp-mini mt-1" role="progressbar" aria-label="Progress to next level"><div id="nav-xpbar" class="progress-bar bg-warning"></div></div>
+      </div>
+      <span class="badge rounded-pill text-bg-dark border d-none d-lg-inline" id="nav-streak" title="Current streak">Streak 0</span>
+      <div class="form-check form-switch m-0">
+        <input class="form-check-input coach-toggle" type="checkbox" role="switch" id="coach-nav">
+        <label class="form-check-label small" for="coach-nav">Coach mode</label>
+      </div>
+      <div class="dropdown">
+        <button class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">Menu</button>
+        <ul class="dropdown-menu dropdown-menu-end">
+          <li><button class="dropdown-item" id="m-export">Export progress (JSON)</button></li>
+          <li><button class="dropdown-item" id="m-import">Import progress (JSON)</button></li>
+          <li><hr class="dropdown-divider"></li>
+          <li><button class="dropdown-item text-danger" id="m-reset">Reset progress</button></li>
+        </ul>
+      </div>
+    </div>
+    </div>
+  </div>
+</nav>
+
+<main class="container-xl">
+
+  <!-- ============ Home ============ -->
+  <section id="view-home" class="view"></section>
+
+  <!-- ============ Practice ============ -->
+  <section id="view-practice" class="view" hidden>
+    <div class="row g-4">
+      <div class="col-12 col-lg-8">
+        <div class="card" id="pcard">
+          <div class="card-header d-flex flex-wrap align-items-center gap-2">
+            <span class="badge text-bg-primary" id="p-skill"></span>
+            <span class="badge text-bg-warning" id="p-retry" hidden>Rematch</span>
+            <span class="badge" id="p-calc"></span>
+            <span class="ms-auto small text-body-secondary" id="p-focus"></span>
+            <div class="form-check form-switch m-0 ms-3">
+              <input class="form-check-input coach-toggle" type="checkbox" role="switch" id="coach-practice">
+              <label class="form-check-label small" for="coach-practice">Coach mode</label>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="row g-4">
+              <div class="col-12 col-md-7" id="p-left">
+                <div id="p-prompt" class="mb-4"></div>
+                <div id="p-wide" class="mb-4" hidden></div>
+                <div id="p-answer"></div>
+              </div>
+              <div class="col-12 col-md-5" id="p-right"><div id="p-diagram"></div></div>
+            </div>
+            <div id="p-feedback" class="mt-4" aria-live="polite"></div>
+          </div>
+          <div class="card-footer d-flex align-items-center gap-2">
+            <button class="btn btn-primary btn-lg" id="btn-submit">Check <kbd class="d-none d-md-inline">Enter</kbd></button>
+            <button class="btn btn-outline-secondary" id="btn-skip">Skip</button>
+            <span class="ms-auto small text-body-secondary d-none d-md-inline">Enter: check or next. 1 to 5: pick a choice. H: hint.</span>
+          </div>
+        </div>
+      </div>
+      <div class="col-12 col-lg-4 d-flex flex-column gap-4">
+        <div class="card">
+          <div class="card-header fw-semibold">Coach</div>
+          <div class="card-body" id="coach-box"></div>
+        </div>
+        <div class="card const-box" id="const-box" hidden>
+          <div class="card-header fw-semibold">Constants (calculator ok)</div>
+          <div class="card-body small">
+            <div><code>G = 6.67 × 10<sup>-11</sup> N·m²/kg²</code></div>
+            <div><code>M<sub>E</sub> = 5.98 × 10<sup>24</sup> kg</code></div>
+            <div><code>r<sub>E</sub> = 6.38 × 10<sup>6</sup> m</code></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header fw-semibold">This session</div>
+          <div class="card-body" id="session-box"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ Formulas ============ -->
+  <section id="view-formulas" class="view" hidden></section>
+
+  <!-- ============ Practice test ============ -->
+  <section id="view-test" class="view" hidden></section>
+
+  <!-- ============ Missed problems ============ -->
+  <section id="view-missed" class="view" hidden></section>
+
+</main>
+
+<div class="toast-container position-fixed bottom-0 end-0 p-3" id="toasts" style="z-index:1900"></div>
+<canvas id="confetti" aria-hidden="true"></canvas>
+<input type="file" id="import-file" accept="application/json,.json" hidden>
+
+<!-- Reset modal -->
+<div class="modal fade" id="reset-modal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <div class="modal-header"><h5 class="modal-title">Reset all progress?</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+    <div class="modal-body">This wipes XP, mastery, achievements, and test scores on this browser. Export first if you want a backup.</div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+      <button type="button" class="btn btn-danger" id="reset-confirm">Reset</button>
+    </div>
+  </div></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+'use strict';
+
+/* =====================================================================
+   1. Constants and utils
+   ===================================================================== */
+const G = 6.67e-11, ME = 5.98e24, RE = 6.38e6, g = 10;
+const $ = sel => document.querySelector(sel);
+const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+const shuffle = arr => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const roundSig = (x, n = 3) => x === 0 ? 0 : parseFloat(Number(x).toPrecision(n));
+const close = (a, b, tol = 0.02) => Math.abs(a - b) <= tol * Math.abs(b) + 1e-12;
+const isTidy = x => Number.isFinite(x) && Math.abs(x - roundSig(x, 3)) <= 1e-9 * Math.max(1, Math.abs(x));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const divisors = n => { const d = []; for (let i = 1; i <= n; i++) if (n % i === 0) d.push(i); return d; };
+const piText = k => (k === 1 ? 'π' : `${fmt(k)}π`);
+
+// Display a number with up to n sig figs (trailing zeros dropped). Big or tiny values use x 10^n.
+function fmt(x, n = 3) {
+  if (!Number.isFinite(x)) return String(x);
+  const a = Math.abs(x);
+  if (a !== 0 && (a >= 1e5 || a < 1e-3)) {
+    const [m, e] = x.toExponential(n - 1).split('e');
+    return `${parseFloat(m)} × 10<sup>${parseInt(e, 10)}</sup>`;
+  }
+  return String(roundSig(x, n));
+}
+// Display with exactly n sig figs (keeps trailing zeros).
+function fmtSig(x, n) {
+  const a = Math.abs(x);
+  const s = x.toPrecision(n);
+  if (s.includes('e') || (a >= 1e5 || (a !== 0 && a < 1e-3))) {
+    const [m, e] = x.toExponential(n - 1).split('e'); return `${m} × 10<sup>${parseInt(e, 10)}</sup>`;
+  }
+  return s;
+}
+// True when an n sig fig answer can be typed as a plain number without ambiguity (no trailing zeros like "20").
+function sigOk(x, n) {
+  const s = x.toPrecision(n);
+  if (s.includes('e')) return false;
+  return s.includes('.') || !s.endsWith('0');
+}
+
+const C = { fg: '#dee2e6', dim: '#8b949e', v: '#6ea8fe', f: '#ffda6a', ok: '#75b798', bad: '#ea868f', obj: '#e685b5', fill: '#1f2633' };
+
+const UNITS = {
+  acc: ['m/s', 'm/s²', 'm', 's', 'N'],
+  vel: ['m/s', 'm/s²', 'km/h', 'm', 's'],
+  len: ['m', 'cm', 'km', 'm/s', 's'],
+  time: ['s', 'Hz', 'rpm', 'm/s'],
+  freq: ['Hz', 's', 'rpm', 'm/s'],
+  force: ['N', 'kg', 'm/s²', 'J'],
+  none: ['no unit', 'N', 'm/s', 'm/s²'],
+};
+
+/* =====================================================================
+   2. Storage
+   ===================================================================== */
+const KEY = 'orbitlab.v1';
+const MISSED_MAX = 100;
+function todayStr(d = new Date()) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+function defaultState() {
+  return { v: 1, xp: 0, streak: 0, best: 0, coach: false, start: todayStr(), skills: {}, queue: [], ach: {},
+    daily: {}, tests: [], quests: {}, missed: [], lastWrong: false, sigWins: 0, hintsTotal: 0, answered: 0 };
+}
+function migrate(o) {
+  const d = defaultState();
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return d;
+  const out = Object.assign(d, o);
+  out.skills = (o.skills && typeof o.skills === 'object') ? o.skills : {};
+  out.queue = Array.isArray(o.queue) ? o.queue : [];
+  out.ach = (o.ach && typeof o.ach === 'object') ? o.ach : {};
+  out.daily = (o.daily && typeof o.daily === 'object') ? o.daily : {};
+  out.tests = Array.isArray(o.tests) ? o.tests : [];
+  out.quests = (o.quests && typeof o.quests === 'object') ? o.quests : {};
+  out.missed = Array.isArray(o.missed) ? o.missed.filter(m => m && typeof m === 'object' && typeof m.skill === 'string').slice(0, MISSED_MAX) : [];
+  out.xp = Number(out.xp) || 0;
+  return out;
+}
+function loadState() {
+  try { const raw = localStorage.getItem(KEY); if (raw) return migrate(JSON.parse(raw)); } catch (e) { /* ignore */ }
+  return defaultState();
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage full or blocked */ } }
+let S = loadState();
+function sk(id) {
+  return (S.skills[id] ||= { seen: 0, correct: 0, hist: [], qual: 0, runHints: 0, mastered: false, hints: 0 });
+}
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `orbit-lab-progress-${todayStr()}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  toast('Progress exported', 'Saved as a JSON file.', 'secondary');
+}
+function importJSON(file) {
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const o = JSON.parse(r.result);
+      if (!o || typeof o !== 'object' || !('xp' in o) || !('skills' in o)) throw new Error('bad file');
+      S = migrate(o); save(); refreshAll();
+      toast('Progress imported', `Level ${levelOf(S.xp) + 1}, ${S.xp} XP.`, 'success');
+    } catch (e) { toast('Import failed', 'That file is not an Orbit lab export.', 'danger'); }
+  };
+  r.readAsText(file);
+}
+function resetAll() {
+  S = defaultState(); save(); P.cur = null; P.again = null; TEST.last = null; questView = null; missFilter = 'all'; refreshAll(); show('home');
+  toast('Progress reset', 'Fresh start.', 'secondary');
+}
+
+/* =====================================================================
+   3. SVG diagrams
+   ===================================================================== */
+let uid = 0;
+function marker(color) {
+  const id = 'ah' + (++uid);
+  return [id, `<marker id="${id}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${color}"/></marker>`];
+}
+const line = (x1, y1, x2, y2, color, w = 3, mid = null, dash = '') =>
+  `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color}" stroke-width="${w}" ${dash ? `stroke-dasharray="${dash}"` : ''} ${mid ? `marker-end="url(#${mid})"` : ''}/>`;
+const txt = (x, y, s, cls = '', anchor = 'middle', fill = '') =>
+  `<text x="${x}" y="${y}" text-anchor="${anchor}" class="${cls}" ${fill ? `style="fill:${fill}"` : ''}>${s}</text>`;
+const svgOpen = (w, h, label, defs = '') => `<svg viewBox="0 0 ${w} ${h}" class="dg" role="img" aria-label="${esc(label)}"><defs>${defs}</defs>`;
+const rad = a => a * Math.PI / 180;
+const isWide = svg => /viewBox="0 0 [6-9]\d\d /.test(svg || '');
+const narrow = () => window.innerWidth < 768;
+// Wide diagrams, and every diagram on phones, go between the prompt and the answer box.
+function diagramInline(svg) { return !!svg && (isWide(svg) || narrow()); }
+const inlineSvg = svg => svg.replace('class="dg"', `class="dg" style="max-width:${isWide(svg) ? 600 : 380}px;margin:0 auto"`);
+function layoutDiagram() {
+  const p = P.cur; if (!p) return;
+  const inline = diagramInline(p.svg);
+  $('#p-left').className = inline ? 'col-12' : 'col-12 col-md-7';
+  $('#p-right').hidden = inline || !p.svg; $('#p-wide').hidden = !inline;
+  $('#p-diagram').innerHTML = inline ? '' : (p.svg || '');
+  $('#p-wide').innerHTML = inline ? inlineSvg(p.svg) : '';
+}
+let lastNarrow = null;
+window.addEventListener('resize', () => {
+  if (narrow() === lastNarrow) return;
+  lastNarrow = narrow();
+  if (curView === 'practice') layoutDiagram();
+});
+
+function compass(x, y) {
+  return `<g>${line(x, y - 22, x, y + 22, C.dim, 1.5)}${line(x - 22, y, x + 22, y, C.dim, 1.5)}
+    ${txt(x, y - 27, 'N', 'dim')}${txt(x, y + 38, 'S', 'dim')}${txt(x + 34, y + 5, 'E', 'dim')}${txt(x - 34, y + 5, 'W', 'dim')}</g>`;
+}
+function senseArc(cx, cy, r, sense, color, mid) {
+  const ccw = sense === 'counterclockwise';
+  const a1 = ccw ? 200 : 250, a2 = ccw ? 250 : 200;
+  const x = a => (cx + r * Math.cos(rad(a))).toFixed(1), y = a => (cy - r * Math.sin(rad(a))).toFixed(1);
+  return `<path d="M ${x(a1)} ${y(a1)} A ${r} ${r} 0 0 ${ccw ? 0 : 1} ${x(a2)} ${y(a2)}" fill="none" stroke="${color}" stroke-width="2.5" marker-end="url(#${mid})"/>`;
+}
+
+// Top view of a circle with an object at angle pos (0 = east, 90 = north).
+function svgDir({ pos, vel = null, sense, clock = false }) {
+  const [mv, dv] = marker(C.v), [md, dd] = marker(C.dim);
+  const cx = 170, cy = 160, R = 105;
+  const px = cx + R * Math.cos(rad(pos)), py = cy - R * Math.sin(rad(pos));
+  let s = svgOpen(400, 320, `Top view of an object moving ${sense} in a circle`, dv + dd);
+  s += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${C.dim}" stroke-width="2" stroke-dasharray="6 6"/>`;
+  s += `<circle cx="${cx}" cy="${cy}" r="4" fill="${C.fg}"/>` + txt(cx, cy - 10, 'center', 'dim');
+  s += senseArc(cx, cy, 50, sense, C.dim, md);
+  if (clock) [[12, 90], [3, 0], [6, 270], [9, 180]].forEach(([c, a]) => { s += txt(cx + (R - 22) * Math.cos(rad(a)), cy - (R - 22) * Math.sin(rad(a)) + 5, c, 'dim'); });
+  if (vel !== null) {
+    const ex = px + 70 * Math.cos(rad(vel)), ey = py - 70 * Math.sin(rad(vel));
+    s += line(px, py, ex, ey, C.v, 3.5, mv) + txt(ex + 14 * Math.cos(rad(vel)), ey - 14 * Math.sin(rad(vel)) + 5, 'v', 'lbl', 'middle', C.v);
+  }
+  s += `<circle cx="${px}" cy="${py}" r="11" fill="${C.obj}"/>`;
+  s += compass(355, 60);
+  s += txt(cx, 305, sense, 'dim');
+  return s + '</svg>';
+}
+
+// Circle with a radius (or diameter) and a velocity arrow.
+function svgCircleRV({ vLabel, rLabel, diam = false }) {
+  const [mv, dv] = marker(C.v);
+  const cx = 170, cy = 165, R = 100;
+  let s = svgOpen(400, 320, `Circle, ${rLabel}, ${vLabel}`, dv);
+  s += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${C.dim}" stroke-width="2" stroke-dasharray="6 6"/>`;
+  s += `<circle cx="${cx}" cy="${cy}" r="4" fill="${C.fg}"/>`;
+  if (diam) s += line(cx - R, cy, cx + R, cy, C.f, 2.5) + txt(cx, cy - 10, rLabel, 'lbl', 'middle', C.f);
+  else s += line(cx, cy, cx + R, cy, C.f, 2.5) + txt(cx + R / 2, cy - 10, rLabel, 'lbl', 'middle', C.f);
+  s += line(cx + R, cy, cx + R, cy - 80, C.v, 3.5, mv) + txt(cx + R + 10, cy - 70, vLabel, 'lbl', 'start', C.v);
+  s += `<circle cx="${cx + R}" cy="${cy}" r="11" fill="${C.obj}"/>`;
+  return s + '</svg>';
+}
+
+// Spinning disk seen from above, with rotation label and radius.
+function svgTurntable({ label, rLabel = '', points = [] }) {
+  const [md, dd] = marker(C.f);
+  const cx = 180, cy = 165, R = 115;
+  let s = svgOpen(400, 320, `Spinning disk, ${label}${rLabel ? ', ' + rLabel : ''}`, dd);
+  s += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="${C.fill}" stroke="${C.dim}" stroke-width="2"/>`;
+  s += `<circle cx="${cx}" cy="${cy}" r="5" fill="${C.fg}"/>`;
+  const x = a => (cx + (R + 18) * Math.cos(rad(a))).toFixed(1), y = a => (cy - (R + 18) * Math.sin(rad(a))).toFixed(1);
+  s += `<path d="M ${x(60)} ${y(60)} A ${R + 18} ${R + 18} 0 0 0 ${x(120)} ${y(120)}" fill="none" stroke="${C.f}" stroke-width="2.5" marker-end="url(#${md})"/>`;
+  s += txt(cx, 22, label, 'lbl', 'middle', C.f);
+  if (rLabel && !points.length) {
+    s += line(cx, cy, cx + R, cy, C.v, 2.5) + txt(cx + R / 2, cy - 10, rLabel, 'lbl', 'middle', C.v);
+    s += `<circle cx="${cx + R}" cy="${cy}" r="9" fill="${C.obj}"/>`;
+  }
+  points.forEach((p, i) => {
+    const px = cx + p.f * R * Math.cos(rad(p.a)), py = cy - p.f * R * Math.sin(rad(p.a));
+    s += line(cx, cy, px, py, C.dim, 1.5, null, '4 4');
+    s += `<circle cx="${px}" cy="${py}" r="9" fill="${i ? C.v : C.obj}"/>` + txt(px, py - 15, p.label, 'lbl');
+  });
+  return s + '</svg>';
+}
+
+function car(cx, y, color = C.v) {
+  return `<g><rect x="${cx - 14}" y="${y - 38}" width="28" height="13" rx="4" fill="${color}" opacity=".75"/>
+    <rect x="${cx - 25}" y="${y - 28}" width="50" height="18" rx="5" fill="${color}"/>
+    <circle cx="${cx - 14}" cy="${y - 7}" r="6.5" fill="#c9d1d9"/><circle cx="${cx + 14}" cy="${y - 7}" r="6.5" fill="#c9d1d9"/></g>`;
+}
+// One road piece (hill or valley) inside [x0, x0 + w]. Returns svg markup.
+function roadPiece(x0, w, kind, vLabel, rLabel, mv) {
+  const R = w * 0.55, half = w / 2 - 12, cx = x0 + w / 2, sag = R - Math.sqrt(R * R - half * half);
+  let s = '';
+  if (kind === 'hill') {
+    const yb = 225, yt = yb - sag;
+    s += `<path d="M ${cx - half} ${yb} A ${R} ${R} 0 0 1 ${cx + half} ${yb} L ${cx + half} 262 L ${cx - half} 262 Z" fill="#232a36" stroke="${C.dim}" stroke-width="2.5"/>`;
+    s += line(cx, yt, cx, 258, C.f, 2, null, '6 5') + txt(cx + 8, yt + 55, rLabel, 'lbl', 'start', C.f) + txt(cx + 8, 252, 'center below', 'dim', 'start');
+    s += car(cx, yt) + line(cx + 32, yt - 20, cx + 88, yt - 20, C.v, 3, mv) + txt(cx + 60, yt - 30, vLabel, 'lbl', 'middle', C.v);
+    s += txt(cx, 20, 'Hill', 'lbl');
+  } else {
+    const ya = 70, yb = ya + sag;
+    s += `<path d="M ${cx - half} ${ya} A ${R} ${R} 0 0 0 ${cx + half} ${ya} L ${cx + half} 262 L ${cx - half} 262 Z" fill="#232a36" stroke="${C.dim}" stroke-width="2.5"/>`;
+    s += line(cx, yb - 40, cx, 32, C.f, 2, null, '6 5') + txt(cx + 8, (yb + 32) / 2 - 10, rLabel, 'lbl', 'start', C.f) + txt(cx + 8, 44, 'center above', 'dim', 'start');
+    s += car(cx, yb) + line(cx + 32, yb - 20, cx + 88, yb - 20, C.v, 3, mv) + txt(cx + 60, yb - 30, vLabel, 'lbl', 'middle', C.v);
+    s += txt(cx, 20, 'Valley', 'lbl');
+  }
+  return s;
+}
+function svgRoad({ kind, vLabel, rLabel }) {
+  const [mv, dv] = marker(C.v);
+  if (kind === 'both') return svgOpen(640, 270, `Car on a hill and in a valley, ${vLabel}, ${rLabel}`, dv) + roadPiece(0, 320, 'hill', vLabel, rLabel, mv) + roadPiece(320, 320, 'valley', vLabel, rLabel, mv) + '</svg>';
+  return svgOpen(400, 270, `Car ${kind === 'hill' ? 'on top of a hill' : 'at the bottom of a valley'}, ${vLabel}, ${rLabel}`, dv) + roadPiece(0, 400, kind, vLabel, rLabel, mv) + '</svg>';
+}
+
+// Ball on a string in a vertical circle, with force arrows.
+function svgVertical({ where, vLabel, rLabel, coaster = false }) {
+  const [mv, dv] = marker(C.v), [mf, df] = marker(C.f), [mb, db] = marker(C.bad);
+  const cx = 180, cy = 170, R = 110, top = where === 'top', by = top ? cy - R : cy + R;
+  let s = svgOpen(400, 370, `${coaster ? 'Loop' : 'Ball on a string'} in a vertical circle, at the ${where}`, dv + df + db);
+  s += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${C.dim}" stroke-width="${coaster ? 6 : 2}" ${coaster ? '' : 'stroke-dasharray="6 6"'}/>`;
+  s += `<circle cx="${cx}" cy="${cy}" r="4" fill="${C.fg}"/>`;
+  if (!coaster) s += line(cx, cy, cx, by, C.fg, 1.5);
+  const dir = top ? 1 : -1;
+  s += txt(cx - 10, cy - 18 * dir + 5, rLabel, 'lbl', 'end', C.fg);
+  s += line(cx - 4, by + 14 * dir, cx - 4, by + 58 * dir, C.f, 3, mf) + txt(cx - 14, by + 44 * dir + 5, coaster ? 'N' : 'T', 'lbl', 'end', C.f);
+  s += line(cx + 26, by + 12, cx + 26, by + 66, C.bad, 3, mb) + txt(cx + 36, by + 48, 'mg', 'lbl', 'start', C.bad);
+  const vx = top ? 1 : -1;
+  s += line(cx + 14 * vx, by, cx + 80 * vx, by, C.v, 3.5, mv) + txt(cx + 84 * vx, by - 12, vLabel, 'lbl', top ? 'start' : 'end', C.v);
+  s += `<circle cx="${cx}" cy="${by}" r="12" fill="${C.obj}"/>`;
+  s += txt(330, 30, 'side view', 'dim');
+  return s + '</svg>';
+}
+
+function svgFerris({ where, rLabel, label }) {
+  const cx = 180, cy = 150, R = 115;
+  let s = svgOpen(400, 330, `Ferris wheel, rider at the ${where}, ${rLabel}, ${label}`);
+  s += line(cx, cy, cx - 70, 318, C.dim, 4) + line(cx, cy, cx + 70, 318, C.dim, 4) + line(40, 318, 320, 318, C.dim, 2);
+  s += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${C.dim}" stroke-width="3"/>`;
+  for (let i = 0; i < 8; i++) {
+    const a = rad(90 + i * 45), x = cx + R * Math.cos(a), y = cy - R * Math.sin(a);
+    const hot = (where === 'top' && i === 0) || (where === 'bottom' && i === 4);
+    s += line(cx, cy, x, y, hot ? C.f : '#3a4252', hot ? 2.5 : 1.5);
+    s += `<rect x="${x - 11}" y="${y - 4}" width="22" height="16" rx="3" fill="${hot ? C.obj : '#3a4252'}"/>`;
+  }
+  s += `<circle cx="${cx}" cy="${cy}" r="6" fill="${C.fg}"/>`;
+  s += txt(cx + 10, where === 'top' ? cy - R / 2 : cy + R / 2, rLabel, 'lbl', 'start', C.f);
+  s += txt(340, 40, label, 'lbl', 'middle', C.f);
+  return s + '</svg>';
+}
+
+// Two orbits around one central body. Not to scale.
+function svgOrbit({ center = 'planet', a, b, aInner = true }) {
+  const cx = 185, cy = 160, r1 = b === null ? 105 : (aInner ? 62 : 125), r2 = aInner ? 125 : 62;
+  let s = svgOpen(400, 330, b === null ? `One orbit around ${center}` : `Two orbits around a ${center}`);
+  if (b === null) {
+    s += `<circle cx="${cx}" cy="${cy}" r="${r1}" fill="none" stroke="${C.dim}" stroke-width="1.5" stroke-dasharray="5 5"/>`;
+    const rp = center === 'Earth' ? 70 : 26;
+    s += `<circle cx="${cx}" cy="${cy}" r="${rp}" fill="#3d7dd8"/>` + txt(cx, cy + 5, center, 'lbl', 'middle', '#0f1115');
+    const ax = cx + r1 * Math.cos(rad(40)), ay = cy - r1 * Math.sin(rad(40));
+    s += line(cx + rp * Math.cos(rad(40)), cy - rp * Math.sin(rad(40)), ax, ay, C.f, 1.5, null, '4 4') + `<circle cx="${ax}" cy="${ay}" r="9" fill="${C.obj}"/>` + txt(ax + 14, ay - 8, a, 'lbl', 'start', C.obj);
+    return s + '</svg>';
+  }
+  s += `<circle cx="${cx}" cy="${cy}" r="${r1}" fill="none" stroke="${C.dim}" stroke-width="1.5" stroke-dasharray="5 5"/>`;
+  s += `<circle cx="${cx}" cy="${cy}" r="${r2}" fill="none" stroke="${C.dim}" stroke-width="1.5" stroke-dasharray="5 5"/>`;
+  s += `<circle cx="${cx}" cy="${cy}" r="22" fill="${center === 'star' ? '#f0b429' : '#3d7dd8'}"/>` + txt(cx, cy + 5, center, '', 'middle', '#0f1115');
+  const ax = cx + r1 * Math.cos(rad(40)), ay = cy - r1 * Math.sin(rad(40));
+  const bx = cx + r2 * Math.cos(rad(215)), by = cy - r2 * Math.sin(rad(215));
+  s += `<circle cx="${ax}" cy="${ay}" r="9" fill="${C.obj}"/>` + txt(ax + 14, ay - 8, a, 'lbl', 'start', C.obj);
+  s += `<circle cx="${bx}" cy="${by}" r="9" fill="${C.v}"/>` + txt(bx - 4, by + 26, b, 'lbl', 'middle', C.v);
+  s += txt(390, 322, 'not to scale', 'dim', 'end');
+  return s + '</svg>';
+}
+
+function svgMasses({ m1, m2, d }) {
+  const [mf, df] = marker(C.f), [md, dd] = marker(C.dim);
+  let s = svgOpen(420, 220, `Two masses ${m1} and ${m2} separated by ${d}`, df + dd);
+  s += `<circle cx="80" cy="100" r="34" fill="${C.obj}"/>` + txt(80, 106, m1, 'lbl', 'middle', '#0f1115');
+  s += `<circle cx="340" cy="100" r="26" fill="${C.v}"/>` + txt(340, 106, m2, 'lbl', 'middle', '#0f1115');
+  s += line(118, 100, 175, 100, C.f, 3, mf) + line(310, 100, 245, 100, C.f, 3, mf) + txt(150, 88, 'F', 'lbl', 'middle', C.f) + txt(275, 88, 'F', 'lbl', 'middle', C.f);
+  s += `<line x1="80" y1="170" x2="340" y2="170" stroke="${C.dim}" stroke-width="1.5" marker-start="url(#${md})" marker-end="url(#${md})"/>` + txt(210, 195, d, 'lbl');
+  return s + '</svg>';
+}
+
+// Two flat curves (top view) with different radii.
+function svgCorners({ r1Label, r2Label }) {
+  const cx = 60, cy = 290;
+  let s = svgOpen(400, 320, `Two curves, ${r1Label} and ${r2Label}`);
+  [[110, r1Label, C.obj], [230, r2Label, C.v]].forEach(([R, lab, col]) => {
+    s += `<path d="M ${cx + R} ${cy} A ${R} ${R} 0 0 0 ${cx} ${cy - R}" fill="none" stroke="#2b3240" stroke-width="26"/>`;
+    const x = cx + R * Math.cos(rad(45)), y = cy - R * Math.sin(rad(45));
+    s += line(cx, cy, x, y, C.dim, 1.5, null, '4 4') + `<circle cx="${x}" cy="${y}" r="9" fill="${col}"/>` + txt(x + 16, y - 10, lab, 'lbl', 'start', col);
+  });
+  s += `<circle cx="${cx}" cy="${cy}" r="4" fill="${C.fg}"/>` + txt(330, 30, 'top view', 'dim');
+  return s + '</svg>';
+}
+
+// Flat curve, top view, with friction pointing to the center.
+function svgFlatCurve({ rLabel, vLabel }) {
+  const [mf, df] = marker(C.f), [mv, dv] = marker(C.v);
+  const cx = 70, cy = 290, R = 210;
+  let s = svgOpen(400, 320, `Flat curve, top view, ${rLabel}, ${vLabel}`, df + dv);
+  s += `<path d="M ${cx + R} ${cy} A ${R} ${R} 0 0 0 ${cx} ${cy - R}" fill="none" stroke="#2b3240" stroke-width="40"/>`;
+  s += `<path d="M ${cx + R} ${cy} A ${R} ${R} 0 0 0 ${cx} ${cy - R}" fill="none" stroke="${C.dim}" stroke-width="1.5" stroke-dasharray="10 10"/>`;
+  const a = rad(45), x = cx + R * Math.cos(a), y = cy - R * Math.sin(a);
+  s += line(cx, cy, x, y, C.dim, 1.5, null, '4 4') + txt(cx + 14, cy - 28, rLabel, 'lbl', 'start', C.fg);
+  s += line(x - 9, y + 9, x - 60, y + 60, C.f, 3.5, mf) + txt(x - 30, y + 74, 'friction', 'lbl', 'start', C.f);
+  s += line(x - 9, y - 9, x - 62, y - 62, C.v, 3.5, mv) + txt(x - 68, y - 70, vLabel, 'lbl', 'end', C.v);
+  s += `<circle cx="${x}" cy="${y}" r="12" fill="${C.obj}"/><circle cx="${cx}" cy="${cy}" r="4" fill="${C.fg}"/>`;
+  s += txt(330, 30, 'top view', 'dim');
+  return s + '</svg>';
+}
+
+/* =====================================================================
+   4. Skill generators
+   Each returns: { prompt, svg, type, answer, unit, units, tol, sig, tidy,
+   hints[3], why, traps[{v,msg}], choices, choiceTraps, ansText, xp }
+   ===================================================================== */
+const GLE = ['Greater', 'Less', 'Equal'];
+
+/* ---------- Skill 1: direction ---------- */
+const DIR4 = ['N', 'E', 'S', 'W'];
+const DIR_LABEL = { N: 'North (up)', E: 'East (right)', S: 'South (down)', W: 'West (left)' };
+const DIR_WORD = { N: 'north', E: 'east', S: 'south', W: 'west' };
+const norm = a => ((Math.round(a) % 360) + 360) % 360;
+const dirOf = a => ({ 0: 'E', 90: 'N', 180: 'W', 270: 'S' })[norm(a)];
+const CLOCK_ANG = { 12: 90, 3: 0, 6: 270, 9: 180 };
+const tangent = (pos, sense) => (sense === 'counterclockwise' ? pos + 90 : pos - 90);
+
+function mcDir(ans, traps) {
+  const choiceTraps = {};
+  for (const [d, m] of Object.entries(traps)) if (d !== ans) choiceTraps[DIR4.indexOf(d)] = m;
+  return { type: 'mc', choices: DIR4.map(d => DIR_LABEL[d]), answer: DIR4.indexOf(ans), choiceTraps };
+}
+
+function genDirClock() {
+  const clock = pick([12, 3, 6, 9]), sense = pick(['clockwise', 'counterclockwise']), what = pick(['acceleration', 'net force']);
+  const pos = CLOCK_ANG[clock], vel = tangent(pos, sense);
+  const inD = dirOf(pos + 180), outD = dirOf(pos), velD = dirOf(vel), backD = dirOf(vel + 180);
+  return Object.assign(mcDir(inD, {
+    [velD]: `That's the velocity direction. The ${what} points to the center.`,
+    [outD]: 'Outward is the "thrown out" feeling, not a real force. The net force points in, toward the center.',
+    [backD]: `That points backward along the path. In uniform circular motion the ${what} points to the center.`,
+  }), {
+    prompt: `A puck slides ${sense} at constant speed around a circle (top view). It is at the <strong>${clock} o'clock</strong> position. Which way does its <strong>${what}</strong> point?`,
+    svg: svgDir({ pos, vel, sense, clock: true }),
+    hints: [
+      `Concept: in uniform circular motion, the ${what} always points toward the center of the circle.`,
+      `Find the puck at ${clock} o'clock. From there, which way is the center?`,
+      `The puck is at ${clock} o'clock. The center is ${DIR_WORD[inD]} of it, so the ${what} points ${DIR_WORD[inD]}. The velocity points ${DIR_WORD[velD]}, at 90° to the force, as it should.`,
+    ],
+    why: `The ${what} always points to the center. From ${clock} o'clock, that's ${DIR_WORD[inD]}.`,
+  });
+}
+
+function genDirVel() {
+  const sense = pick(['clockwise', 'counterclockwise']), velD = pick(DIR4);
+  const vel = { E: 0, N: 90, W: 180, S: 270 }[velD];
+  const pos = sense === 'counterclockwise' ? vel - 90 : vel + 90;
+  const inD = dirOf(pos + 180), outD = dirOf(pos), backD = dirOf(vel + 180);
+  const what = pick(['net force', 'acceleration']);
+  return Object.assign(mcDir(inD, {
+    [velD]: `That's the velocity. The ${what} is perpendicular to it, pointing to the center.`,
+    [outD]: 'That points out of the circle. The net force points in, toward the center.',
+    [backD]: 'That points backward along the path. Speed is constant, so nothing pushes backward. The force points to the center.',
+  }), {
+    prompt: `A ball on a string moves <strong>${sense}</strong> in a horizontal circle (top view). Right now its velocity points <strong>${DIR_WORD[velD]}</strong>. Which way does the <strong>${what}</strong> on the ball point?`,
+    svg: svgDir({ pos, vel, sense }),
+    hints: [
+      `Concept: the ${what} points to the center, at 90° to the velocity.`,
+      `Moving ${sense} with velocity ${DIR_WORD[velD]} puts the ball on the ${DIR_WORD[outD]} side of the circle. Where is the center from there?`,
+      `The ball is on the ${DIR_WORD[outD]} side, so the center is ${DIR_WORD[inD]} of it. The ${what} points ${DIR_WORD[inD]}.`,
+    ],
+    why: `Velocity is tangent, force points to the center. With v ${DIR_WORD[velD]} going ${sense}, the center is ${DIR_WORD[inD]}.`,
+  });
+}
+
+function genDirBreak() {
+  const clock = pick([12, 3, 6, 9]), sense = pick(['clockwise', 'counterclockwise']);
+  const pos = CLOCK_ANG[clock], vel = tangent(pos, sense);
+  const inD = dirOf(pos + 180), outD = dirOf(pos), velD = dirOf(vel), backD = dirOf(vel + 180);
+  return Object.assign(mcDir(velD, {
+    [inD]: 'That\'s where the string was pulling. Once it snaps there\'s no force, so the ball keeps its velocity, tangent to the circle.',
+    [outD]: 'It doesn\'t fly straight outward. It keeps moving the way its velocity pointed at that instant.',
+    [backD]: 'That\'s backward. It keeps going the way it was already moving.',
+  }), {
+    prompt: `A ball on a string swings <strong>${sense}</strong> in a horizontal circle (top view). The string snaps when the ball is at <strong>${clock} o'clock</strong>. Which way does the ball move right after?`,
+    svg: svgDir({ pos, sense, clock: true }),
+    hints: [
+      'Concept: with no string, there\'s no net force, so the ball keeps its velocity (Newton\'s first law).',
+      `Figure out the velocity at ${clock} o'clock while moving ${sense}. It's tangent to the circle.`,
+      `At ${clock} o'clock going ${sense}, the velocity points ${DIR_WORD[velD]}. With the string gone, the ball keeps going ${DIR_WORD[velD]} in a straight line.`,
+    ],
+    why: 'No force means no change in velocity. The ball leaves along the tangent, not outward.',
+  });
+}
+
+/* ---------- Skill 2: centripetal acceleration ---------- */
+const CTX_RV = ['A car rounds a flat curve', 'A runner jogs around a circular track', 'A ball on a string swings in a horizontal circle', 'A cyclist rides around a circular path'];
+
+function vrPair(vs = [2, 3, 4, 5, 6, 8, 10, 12, 15, 20], rmin = 2, rmax = 80) {
+  for (;;) {
+    const v = pick(vs), rs = divisors(v * v).filter(d => d >= rmin && d <= rmax);
+    if (rs.length) return [v, pick(rs)];
+  }
+}
+
+function genAccFind() {
+  const [v, r] = vrPair(), a = v * v / r, diam = Math.random() < 0.3, D = 2 * r;
+  const traps = [
+    { v: v / r, msg: 'Looks like you forgot to square v.' },
+    { v: v * v * r, msg: 'Divide by r, don\'t multiply.' },
+    { v: r / (v * v), msg: 'Flipped it. v² goes on top: a = v²/r.' },
+  ];
+  if (diam) traps.unshift({ v: v * v / D, msg: 'You used the diameter. The radius is half of it: r = D/2.' });
+  return {
+    type: 'num', answer: a, unit: 'm/s²', units: UNITS.acc, tidy: a,
+    prompt: `${pick(CTX_RV)} at <strong>${v} m/s</strong>. The circle has a <strong>${diam ? `diameter of ${D} m` : `radius of ${r} m`}</strong>. Find the centripetal acceleration.`,
+    svg: svgCircleRV({ vLabel: `v = ${v} m/s`, rLabel: diam ? `D = ${D} m` : `r = ${r} m`, diam }),
+    hints: [
+      'Concept: moving in a circle at constant speed means centripetal acceleration, pointing to the center.',
+      `Use a = v²/r with v = ${v} m/s and r = ${r} m${diam ? ` (half of the ${D} m diameter)` : ''}.`,
+      `${diam ? `r = ${D} / 2 = ${r} m. ` : ''}a = v²/r = ${v}² / ${r} = ${v * v} / ${r} = ${fmt(a)} m/s².`,
+    ],
+    why: 'a = v²/r. Because v is squared, doubling the speed makes the acceleration 4 times bigger.',
+    traps,
+  };
+}
+
+function genAccSpeed() {
+  const [v, r] = vrPair(), a = v * v / r;
+  return {
+    type: 'num', answer: v, unit: 'm/s', units: UNITS.vel, tidy: v,
+    prompt: `${pick(CTX_RV)} with a centripetal acceleration of <strong>${fmt(a)} m/s²</strong>. The radius is <strong>${r} m</strong>. How fast is it going?`,
+    svg: svgCircleRV({ vLabel: 'v = ?', rLabel: `r = ${r} m` }),
+    hints: [
+      'Concept: centripetal acceleration links speed and radius: a = v²/r.',
+      `Rearrange to v² = a·r, then take the square root. a = ${fmt(a)} m/s², r = ${r} m.`,
+      `v² = a·r = ${fmt(a)} × ${r} = ${v * v}, so v = √${v * v} = ${v} m/s.`,
+    ],
+    why: 'Solve a = v²/r for v: v = √(a·r). The square root undoes the square.',
+    traps: [
+      { v: a * r, msg: 'That\'s v². Take the square root: v = √(a·r).' },
+      { v: a / r, msg: 'Multiply a by r (then square root), don\'t divide.' },
+      { v: Math.sqrt(a / r), msg: 'Multiply a by r before the square root: v = √(a·r).' },
+    ],
+  };
+}
+
+function genAccRadius() {
+  const [v, r] = vrPair(), a = v * v / r;
+  return {
+    type: 'num', answer: r, unit: 'm', units: UNITS.len, tidy: r,
+    prompt: `${pick(CTX_RV)} at <strong>${v} m/s</strong> with a centripetal acceleration of <strong>${fmt(a)} m/s²</strong>. What is the radius of the circle?`,
+    svg: svgCircleRV({ vLabel: `v = ${v} m/s`, rLabel: 'r = ?' }),
+    hints: [
+      'Concept: centripetal acceleration a = v²/r. You know a and v, so solve for r.',
+      `Rearrange: r = v²/a, with v = ${v} m/s and a = ${fmt(a)} m/s².`,
+      `r = v²/a = ${v}² / ${fmt(a)} = ${v * v} / ${fmt(a)} = ${r} m.`,
+    ],
+    why: 'r = v²/a. A bigger acceleration at the same speed means a tighter circle.',
+    traps: [
+      { v: v / a, msg: 'Square v first: r = v²/a.' },
+      { v: a / (v * v), msg: 'Flipped it. r = v²/a.' },
+      { v: v * v * a, msg: 'Divide by a, don\'t multiply.' },
+      { v: 2 * r, msg: 'That\'s the diameter. The question asks for the radius.' },
+    ],
+  };
+}
+
+// Worksheet 1c style: units and sig figs, cm to m conversion.
+function genAccSig() {
+  let v, rcm, a;
+  do { v = pick([2, 3, 4, 5, 6, 8]); rcm = pick([20, 25, 40, 50, 80]); a = v * v / (rcm / 100); }
+  while (!isTidy(a) || roundSig(a, 2) !== a || !sigOk(a, 2) || a >= 100);
+  const r = rcm / 100, askF = Math.random() < 0.4, m = pick([0.2, 0.5, 2]);
+  const F = m * a, ans = askF ? F : a;
+  if (askF && (!sigOk(F, 2) || roundSig(F, 2) !== F || F >= 100)) return genAccSig();
+  const unit = askF ? 'N' : 'm/s²';
+  const traps = askF
+    ? [{ v: m * v * v / rcm, msg: `Convert cm to m first: ${rcm} cm = ${r} m.` }, { v: a, msg: 'That\'s the acceleration. Force = m·a = mv²/r.' }, { v: m * v / r, msg: 'Looks like you forgot to square v.' }]
+    : [{ v: v * v / rcm, msg: `Convert cm to m first: ${rcm} cm = ${r} m.` }, { v: v / r, msg: 'Looks like you forgot to square v.' }, { v: m * a, msg: 'That\'s the force. The question asks for acceleration.' }];
+  return {
+    type: 'num', answer: ans, unit, units: askF ? UNITS.force : UNITS.acc, sig: 2, tidy: ans, xp: 25,
+    ansText: `${fmtSig(ans, 2)} ${unit}`,
+    prompt: `A ${m.toPrecision(2)} kg ball on a string whirls in a horizontal circle of radius <strong>${rcm} cm</strong> at <strong>${v.toFixed(1)} m/s</strong>. Find the ${askF ? 'net (centripetal) force on the ball' : 'centripetal acceleration of the ball'}. Give the unit and 2 sig figs.`,
+    svg: svgCircleRV({ vLabel: `v = ${v.toFixed(1)} m/s`, rLabel: `r = ${rcm} cm` }),
+    hints: [
+      `Concept: centripetal ${askF ? 'force F = mv²/r' : 'acceleration a = v²/r'}. Watch the units: r must be in meters.`,
+      `Convert: r = ${rcm} cm = ${r} m. Then ${askF ? `F = mv²/r with m = ${m} kg, v = ${v} m/s` : `a = v²/r with v = ${v} m/s`}.`,
+      askF
+        ? `r = ${r} m. a = v²/r = ${v * v} / ${r} = ${fmt(a)} m/s². F = m·a = ${m} × ${fmt(a)} = ${fmtSig(F, 2)} N (2 sig figs).`
+        : `r = ${r} m. a = v²/r = ${v}² / ${r} = ${v * v} / ${r} = ${fmtSig(a, 2)} m/s² (2 sig figs).`,
+    ],
+    why: `Meters in, ${unit} out. The givens have 2 sig figs, so the answer gets 2 too.`,
+    traps,
+  };
+}
+
+/* ---------- Skill 3: period, frequency, rpm ---------- */
+function rpmThing(rpm) {
+  if (rpm <= 30) return pick(['A merry-go-round', 'A carousel']);
+  if (rpm <= 150) return pick(['A record turntable', 'A ceiling fan', 'A pottery wheel']);
+  return pick(['A washing machine drum', 'A drill bit', 'A blender blade']);
+}
+
+function genRpm() {
+  const rpm = pick([15, 30, 60, 120, 150, 240, 300, 600]), f = rpm / 60, T = 60 / rpm, askT = Math.random() < 0.5;
+  const thing = rpmThing(rpm);
+  return {
+    type: 'num', answer: askT ? T : f, unit: askT ? 's' : 'Hz', units: askT ? UNITS.time : UNITS.freq, tidy: askT ? T : f,
+    prompt: `${thing} spins at <strong>${rpm} rpm</strong>. What is its ${askT ? '<strong>period</strong> (time for one turn)' : '<strong>frequency</strong> in turns per second'}?`,
+    svg: svgTurntable({ label: `${rpm} rpm` }),
+    hints: [
+      'Concept: rpm is turns per minute. Frequency f is turns per second. Period T is seconds per turn, so T = 1/f.',
+      `Divide by 60 to get Hz: f = ${rpm} / 60.${askT ? ' Then flip it: T = 1/f.' : ''}`,
+      `f = ${rpm} / 60 = ${fmt(f)} Hz.${askT ? ` T = 1/f = 1 / ${fmt(f)} = ${fmt(T)} s.` : ''}`,
+    ],
+    why: askT ? `T = 60 / rpm = ${fmt(T)} s. More turns per minute means less time per turn.` : 'f = rpm / 60, because there are 60 seconds in a minute.',
+    traps: askT
+      ? [{ v: f, msg: 'That\'s the frequency. The period is 1/f.' }, { v: 1 / rpm, msg: 'Convert rpm to turns per second first: divide by 60.' }, { v: 60 * rpm, msg: 'Divide, don\'t multiply: T = 60 / rpm.' }]
+      : [{ v: T, msg: 'That\'s the period. Frequency is 1/T.' }, { v: rpm, msg: 'rpm is per minute. Divide by 60 to get Hz.' }, { v: rpm * 60, msg: 'Divide by 60, don\'t multiply.' }],
+  };
+}
+
+function genFT() {
+  let f, t, n;
+  do { f = pick([0.2, 0.25, 0.5, 2, 4, 5, 10]); t = pick([2, 4, 5, 10, 20]); n = f * t; } while (!Number.isInteger(n) || n < 2);
+  const T = 1 / f, askT = Math.random() < 0.5;
+  return {
+    type: 'num', answer: askT ? T : f, unit: askT ? 's' : 'Hz', units: askT ? UNITS.time : UNITS.freq, tidy: askT ? T : f,
+    prompt: `A wheel makes <strong>${n} complete turns</strong> in <strong>${t} s</strong>. What is its ${askT ? '<strong>period</strong>' : '<strong>frequency</strong>'}?`,
+    svg: svgTurntable({ label: `${n} turns in ${t} s` }),
+    hints: [
+      'Concept: period T is the time for one turn. Frequency f is turns per second. They\'re flips of each other.',
+      askT ? `T = time / turns = ${t} / ${n}.` : `f = turns / time = ${n} / ${t}.`,
+      askT ? `T = ${t} s / ${n} = ${fmt(T)} s. (Check: f = ${fmt(f)} Hz and 1/${fmt(f)} = ${fmt(T)}.)` : `f = ${n} / ${t} s = ${fmt(f)} Hz. (Check: T = ${fmt(T)} s and 1/${fmt(T)} = ${fmt(f)}.)`,
+    ],
+    why: askT ? 'Period is seconds per turn: total time divided by number of turns.' : 'Frequency is turns per second: number of turns divided by total time.',
+    traps: askT
+      ? [{ v: f, msg: 'That\'s the frequency (turns per second). Period is time per turn: T = t/n.' }, { v: t * n, msg: 'Divide time by turns, don\'t multiply.' }]
+      : [{ v: T, msg: 'That\'s the period. Frequency is turns per second: f = n/t.' }, { v: t * n, msg: 'Divide turns by time, don\'t multiply.' }],
+  };
+}
+
+function genVfromT() {
+  let r, T, k;
+  do { r = pick([0.5, 1, 1.5, 2, 3, 4, 5, 6, 10]); T = pick([0.5, 1, 2, 3, 4, 5, 10]); k = 2 * r / T; }
+  while (!isTidy(k) || roundSig(k, 2) !== k || k < 0.5 || k > 40);
+  const v = 2 * Math.PI * r / T, diam = Math.random() < 0.3, D = 2 * r;
+  const traps = [
+    { v: r / T, msg: 'Missing the 2π. One lap is the circumference, 2πr.' },
+    { v: 2 * Math.PI * r * T, msg: 'Divide by the period, don\'t multiply.' },
+    { v: Math.PI * r / T, msg: 'One lap is 2πr, not πr.' },
+  ];
+  if (diam) traps.unshift({ v: 2 * Math.PI * D / T, msg: 'You used the diameter in 2πr. Use the radius: r = D/2.' });
+  return {
+    type: 'num', answer: v, unit: 'm/s', units: UNITS.vel, tidy: k, ansText: `${piText(k)} ≈ ${fmt(v)} m/s`,
+    prompt: `A point on the edge of a spinning wheel with ${diam ? `<strong>diameter ${D} m</strong>` : `<strong>radius ${r} m</strong>`} goes around once every <strong>${T} s</strong>. How fast is the point moving? Use π ≈ 3.14, or type it like 4pi.`,
+    svg: svgTurntable({ label: `T = ${T} s`, rLabel: diam ? `D = ${D} m` : `r = ${r} m` }),
+    hints: [
+      'Concept: speed = distance / time. One lap is the circumference 2πr, and it takes one period T.',
+      `v = 2πr / T with r = ${r} m${diam ? ` (half of ${D} m)` : ''} and T = ${T} s.`,
+      `v = 2π(${r}) / ${T} = ${piText(k)} ≈ ${fmt(v)} m/s.`,
+    ],
+    why: 'One lap (2πr) in one period (T), so v = 2πr/T.',
+    traps,
+  };
+}
+
+function genVfromRpm() {
+  let rpm, r, k;
+  do { rpm = pick([30, 60, 120, 180]); r = pick([0.1, 0.2, 0.25, 0.5, 1, 2]); k = 2 * r * rpm / 60; }
+  while (!isTidy(k) || roundSig(k, 2) !== k || k < 0.2 || k > 20);
+  const f = rpm / 60, v = 2 * Math.PI * r * f;
+  return {
+    type: 'num', answer: v, unit: 'm/s', units: UNITS.vel, tidy: k, ansText: `${piText(k)} ≈ ${fmt(v)} m/s`,
+    prompt: `${rpmThing(rpm)} turns at <strong>${rpm} rpm</strong>. A spot <strong>${r} m</strong> from the center goes along for the ride. How fast is that spot moving? Use π ≈ 3.14, or type it like 2pi.`,
+    svg: svgTurntable({ label: `${rpm} rpm`, rLabel: `r = ${r} m` }),
+    hints: [
+      'Concept: first turn rpm into a period or frequency, then use v = 2πr/T.',
+      `f = ${rpm}/60 = ${fmt(f)} Hz, so T = ${fmt(1 / f)} s. Then v = 2πr/T with r = ${r} m.`,
+      `T = 60/${rpm} = ${fmt(1 / f)} s. v = 2π(${r}) / ${fmt(1 / f)} = ${piText(k)} ≈ ${fmt(v)} m/s.`,
+    ],
+    why: 'rpm to seconds per turn first (T = 60/rpm), then distance per time: v = 2πr/T.',
+    traps: [
+      { v: 2 * Math.PI * r * rpm, msg: 'Convert rpm to turns per second first: divide by 60.' },
+      { v: r * f, msg: 'Missing the 2π. One lap is 2πr.' },
+      { v: 2 * Math.PI * r / f, msg: 'Divide by the period (or multiply by the frequency), not the other way around.' },
+    ],
+  };
+}
+
+function genAfromT() {
+  let r, T, clean;
+  do { r = pick([0.5, 1, 2, 2.5, 4, 5, 10]); T = pick([1, 2, 4, 5]); clean = 40 * r / (T * T); }
+  while (!isTidy(clean) || roundSig(clean, 2) !== clean || clean < 0.5);
+  const a = 4 * Math.PI ** 2 * r / (T * T);
+  return {
+    type: 'num', answer: a, unit: 'm/s²', units: UNITS.acc, tidy: clean, ansText: `about ${fmt(clean)} m/s² (using π² ≈ 10)`,
+    prompt: `A kid sits <strong>${r} m</strong> from the center of a merry-go-round that turns once every <strong>${T} s</strong>. Find the kid's centripetal acceleration. No calculator: use π² ≈ 10.`,
+    svg: svgTurntable({ label: `T = ${T} s`, rLabel: `r = ${r} m` }),
+    hints: [
+      'Concept: you have a period, not a speed. Combine v = 2πr/T with a = v²/r.',
+      `Plug v = 2πr/T into a = v²/r to get a = 4π²r/T². Use π² ≈ 10, r = ${r} m, T = ${T} s.`,
+      `a = 4π²r/T² ≈ 4(10)(${r}) / ${T}² = ${fmt(40 * r)} / ${T * T} = ${fmt(clean)} m/s².`,
+    ],
+    why: 'a = v²/r with v = 2πr/T gives a = 4π²r/T². With π² ≈ 10 that\'s 40r/T².',
+    traps: [
+      { v: 2 * Math.PI * r / T, msg: 'That\'s the speed. Now use a = v²/r.' },
+      { v: 4 * Math.PI ** 2 * r / T, msg: 'Square the period: T².' },
+      { v: 2 * Math.PI * r / (T * T), msg: 'Square the whole speed: (2πr/T)² / r = 4π²r/T².' },
+    ],
+  };
+}
+
+// Worksheet 1c style: units and 3 sig figs.
+function genVsig() {
+  let r, T, k;
+  do { r = pick([0.2, 0.3, 0.4, 0.5, 0.6]); T = pick([0.1, 0.2, 0.4, 0.5]); k = 2 * r / T; }
+  while (!isTidy(k) || roundSig(k, 2) !== k || k > 12);
+  const v = 2 * Math.PI * r / T;
+  return {
+    type: 'num', answer: v, unit: 'm/s', units: UNITS.vel, sig: 3, tidy: k, xp: 25, ansText: `${fmtSig(v, 3)} m/s`,
+    prompt: `A pebble is stuck in a bike tire <strong>${r.toFixed(2)} m</strong> from the axle. The wheel turns once every <strong>${T.toFixed(2)} s</strong>. Find the pebble's speed. Give the unit and 3 sig figs (use π = 3.14).`,
+    svg: svgTurntable({ label: `T = ${T.toFixed(2)} s`, rLabel: `r = ${r.toFixed(2)} m` }),
+    hints: [
+      'Concept: one lap (2πr) in one period (T), so v = 2πr/T.',
+      `v = 2πr/T with r = ${r} m and T = ${T} s. Round to 3 sig figs at the end.`,
+      `v = 2(3.14)(${r}) / ${T} = ${fmt(k)}(3.14) = ${fmtSig(v, 3)} m/s.`,
+    ],
+    why: 'v = 2πr/T. Three sig figs means three meaningful digits, like 9.42.',
+    traps: [
+      { v: r / T, msg: 'Missing the 2π. One lap is 2πr.' },
+      { v: 2 * Math.PI * r * T, msg: 'Divide by the period, don\'t multiply.' },
+      { v: Math.PI * r / T, msg: 'One lap is 2πr, not πr.' },
+    ],
+  };
+}
+
+/* ---------- Skill 4: hill vs valley ---------- */
+function hillPair(maxA, vs = [5, 6, 8, 10, 12, 15, 20]) {
+  for (;;) {
+    const v = pick(vs), rs = divisors(v * v).filter(d => d >= 5 && d <= 200 && v * v / d >= 1 && v * v / d <= maxA);
+    if (rs.length) return [v, pick(rs)];
+  }
+}
+const ROAD_HINT1 = 'Concept: at the top of a hill the center of the curve is below the car. At the bottom of a valley it is above. The net force always points to the center.';
+
+function genHillCompare() {
+  const m = pick([800, 1000, 1200, 1500]), [v, r] = hillPair(8);
+  const a = v * v / r, mg = m * g, F = m * a, Nh = m * (g - a), Nv = m * (g + a);
+  const c = pick([
+    { A: Nh, B: mg, q: 'the normal force on the car at the top of the hill', vs: 'the car\'s weight (mg)',
+      mis: 'Hill tops make you feel lighter. The net force points down to the center, so N is less than mg.', why: 'At the top of the hill, mg − N = mv²/r, so N is smaller than mg.' },
+    { A: Nv, B: mg, q: 'the normal force on the car at the bottom of the valley', vs: 'the car\'s weight (mg)',
+      mis: 'Valleys press you into the seat. The net force points up to the center, so N is more than mg.', why: 'At the bottom of the valley, N − mg = mv²/r, so N is bigger than mg.' },
+    { A: Nh, B: Nv, q: 'the normal force at the top of the hill', vs: 'the normal force at the bottom of the valley',
+      mis: 'Hill vs valley mix-up. Hill: N = mg − mv²/r. Valley: N = mg + mv²/r.', why: 'Hill: N = mg − mv²/r. Valley: N = mg + mv²/r. The hill value is smaller.' },
+    { A: F, B: F, q: 'the net force on the car at the top of the hill', vs: 'the net force at the bottom of the valley',
+      mis: 'Same mass, speed, and radius means the same net force, mv²/r. Only its direction flips.', why: 'Net force is mv²/r in both places. Same m, v, r, same size. It points down on the hill and up in the valley.' },
+    { A: a, B: a, q: 'the car\'s acceleration at the top of the hill', vs: 'its acceleration at the bottom of the valley',
+      mis: 'Acceleration is v²/r in both places. Same v and r, same size. Only the direction flips.', why: 'a = v²/r in both places, so the size is the same. Only the direction changes.' },
+    { A: F, B: mg, q: 'the net force on the car at the top of the hill', vs: 'the car\'s weight (mg)',
+      mis: 'The net force is mv²/r. The car stays on the road, so that has to be smaller than mg here.', why: `Net force mv²/r = ${fmt(F)} N, weight mg = ${fmt(mg)} N. The car stays on the road because mv²/r < mg.` },
+  ]);
+  const ans = Math.abs(c.A - c.B) < 1e-9 ? 2 : (c.A > c.B ? 0 : 1);
+  const choiceTraps = {}; [0, 1, 2].forEach(i => { if (i !== ans) choiceTraps[i] = c.mis; });
+  return {
+    type: 'mc', choices: GLE, answer: ans, choiceTraps,
+    prompt: `A ${m} kg car drives at a steady <strong>${v} m/s</strong> over a hill and through a valley. Both curves have a radius of <strong>${r} m</strong>. Is <strong>${c.q}</strong> greater than, less than, or equal to <strong>${c.vs}</strong>?`,
+    svg: svgRoad({ kind: 'both', vLabel: `${v} m/s`, rLabel: `r = ${r} m` }),
+    hints: [
+      ROAD_HINT1,
+      'Net force toward the center = mv²/r. Hill: mg − N = mv²/r. Valley: N − mg = mv²/r.',
+      `mv²/r = ${m} × ${v}² / ${r} = ${fmt(F)} N. Weight mg = ${fmt(mg)} N. Hill: N = ${fmt(mg)} − ${fmt(F)} = ${fmt(Nh)} N. Valley: N = ${fmt(mg)} + ${fmt(F)} = ${fmt(Nv)} N. Acceleration is ${fmt(a)} m/s² in both. So the answer is ${GLE[ans].toLowerCase()}.`,
+    ],
+    why: c.why,
+  };
+}
+
+function genHillN() {
+  const hill = Math.random() < 0.5, m = pick([500, 800, 1000, 1200, 1500]), [v, r] = hillPair(hill ? 8 : 15);
+  const a = v * v / r, mg = m * g, F = m * a, N = hill ? mg - F : mg + F, sign = hill ? '−' : '+';
+  return {
+    type: 'num', answer: N, unit: 'N', units: UNITS.force, tidy: N,
+    prompt: `A ${m} kg car drives at <strong>${v} m/s</strong> ${hill ? 'over the top of a hill' : 'through the bottom of a valley'} with a radius of <strong>${r} m</strong>. Find the normal force from the road on the car.`,
+    svg: svgRoad({ kind: hill ? 'hill' : 'valley', vLabel: `${v} m/s`, rLabel: `r = ${r} m` }),
+    hints: [
+      `Concept: at the ${hill ? 'top of a hill' : 'bottom of a valley'}, the net force points ${hill ? 'down' : 'up'} to the center and equals mv²/r.`,
+      hill ? `Hill: mg − N = mv²/r, so N = mg − mv²/r. Use m = ${m} kg, v = ${v} m/s, r = ${r} m, g = 10.` : `Valley: N − mg = mv²/r, so N = mg + mv²/r. Use m = ${m} kg, v = ${v} m/s, r = ${r} m, g = 10.`,
+      `mg = ${m} × 10 = ${fmt(mg)} N. mv²/r = ${m} × ${v}² / ${r} = ${fmt(F)} N. N = ${fmt(mg)} ${sign} ${fmt(F)} = ${fmt(N)} N.`,
+    ],
+    why: hill ? 'Over a hill the road pushes up less than your weight, so you feel lighter: N = mg − mv²/r.' : 'In a valley the road pushes up more than your weight, so you feel heavier: N = mg + mv²/r.',
+    traps: [
+      { v: hill ? mg + F : mg - F, msg: 'Hill vs valley sign mix-up. Hill: N = mg − mv²/r. Valley: N = mg + mv²/r.' },
+      { v: mg, msg: 'That\'s just the weight. The car is curving, so N is not mg here.' },
+      { v: F, msg: `That's mv²/r, the net force. N also has to handle gravity: N = mg ${sign} mv²/r.` },
+      { v: hill ? m * (g - v / r) : m * (g + v / r), msg: 'Looks like you forgot to square v.' },
+    ],
+  };
+}
+
+function genHillMax() {
+  const r = pick([10, 40, 90, 160, 250, 360, 490]), v = Math.round(Math.sqrt(g * r));
+  return {
+    type: 'num', answer: v, unit: 'm/s', units: UNITS.vel, tidy: v,
+    prompt: `A car goes over a hill with a radius of <strong>${r} m</strong>. At what speed does the car just barely lose contact with the road at the top (N = 0)?`,
+    svg: svgRoad({ kind: 'hill', vLabel: 'v = ?', rLabel: `r = ${r} m` }),
+    hints: [
+      'Concept: the faster you go over a hill, the smaller N gets. Liftoff happens when N hits 0, so gravity alone supplies mv²/r.',
+      `Set N = 0: mg = mv²/r. Mass cancels, so v = √(gr) with r = ${r} m.`,
+      `v = √(10 × ${r}) = √${g * r} = ${v} m/s.`,
+    ],
+    why: 'At liftoff gravity is the only force, so mg = mv²/r and v = √(gr). Mass doesn\'t matter.',
+    traps: [
+      { v: g * r, msg: 'That\'s v². Take the square root: v = √(gr).' },
+      { v: Math.sqrt(r), msg: 'Include g: v = √(gr).' },
+      { v: Math.sqrt(r / g), msg: 'Multiply g and r: v = √(gr).' },
+    ],
+  };
+}
+
+/* ---------- Skill 5: friction on a level track ---------- */
+const KMH = { 36: 10, 54: 15, 72: 20, 90: 25, 108: 30 };
+function muCombo(vs, mus) {
+  for (;;) {
+    const v = pick(vs), mu = pick(mus), r = v * v / (mu * g);
+    if (Math.abs(r - Math.round(r)) < 1e-9 && r >= 10 && r <= 400) return [v, mu, Math.round(r)];
+  }
+}
+const FRIC_HINT1 = 'Concept: on a flat curve, static friction is the only sideways force. It supplies the centripetal force.';
+
+function genMu() {
+  const [v, mu, r] = muCombo([5, 10, 12, 15, 20, 25, 30], [0.2, 0.25, 0.4, 0.5, 0.6, 0.8]);
+  return {
+    type: 'num', answer: mu, unit: 'no unit', units: UNITS.none, tidy: mu,
+    prompt: `A car rounds a flat, level curve of radius <strong>${r} m</strong> at <strong>${v} m/s</strong>. What is the minimum coefficient of static friction between the tires and the road so the car doesn't slide?`,
+    svg: svgFlatCurve({ rLabel: `r = ${r} m`, vLabel: `${v} m/s` }),
+    hints: [
+      FRIC_HINT1,
+      `Set μmg = mv²/r. Mass cancels: μ = v²/(rg). Use v = ${v} m/s, r = ${r} m, g = 10.`,
+      `μ = ${v}² / (${r} × 10) = ${v * v} / ${r * 10} = ${fmt(mu)}.`,
+    ],
+    why: 'Friction is the centripetal force: μmg = mv²/r, so μ = v²/(rg). μ has no unit.',
+    traps: [
+      { v: v / (r * g), msg: 'Looks like you forgot to square v.' },
+      { v: v * v / r, msg: 'That\'s v²/r. Divide by g too: μ = v²/(rg).' },
+      { v: r * g / (v * v), msg: 'Flipped it. μ = v²/(rg).' },
+    ],
+  };
+}
+
+function genMuKmh() {
+  const kmh = pick(Object.keys(KMH).map(Number)), v = KMH[kmh];
+  let mu, r;
+  do { mu = pick([0.2, 0.25, 0.4, 0.5, 0.6, 0.8]); r = v * v / (mu * g); } while (Math.abs(r - Math.round(r)) > 1e-9 || r < 10 || r > 500);
+  r = Math.round(r);
+  return {
+    type: 'num', answer: mu, unit: 'no unit', units: UNITS.none, tidy: mu,
+    prompt: `A car takes a flat curve of radius <strong>${r} m</strong> at <strong>${kmh} km/h</strong>. What minimum coefficient of static friction keeps it from sliding?`,
+    svg: svgFlatCurve({ rLabel: `r = ${r} m`, vLabel: `${kmh} km/h` }),
+    hints: [
+      FRIC_HINT1 + ' Also: speeds must be in m/s.',
+      `Convert: ${kmh} km/h ÷ 3.6 = ${v} m/s. Then μ = v²/(rg) with r = ${r} m.`,
+      `v = ${kmh} / 3.6 = ${v} m/s. μ = ${v}² / (${r} × 10) = ${v * v} / ${r * 10} = ${fmt(mu)}.`,
+    ],
+    why: 'Convert km/h to m/s (÷ 3.6) first, then μ = v²/(rg).',
+    traps: [
+      { v: kmh * kmh / (r * g), msg: 'Forgot to convert km/h to m/s. Divide by 3.6 first.' },
+      { v: (kmh * 3.6) ** 2 / (r * g), msg: 'To get m/s, divide km/h by 3.6, don\'t multiply.' },
+      { v: v / (r * g), msg: 'Looks like you forgot to square v.' },
+      { v: v * v / r, msg: 'That\'s v²/r. Divide by g too: μ = v²/(rg).' },
+    ],
+  };
+}
+
+function genVmax() {
+  const [v, mu, r] = muCombo([10, 15, 20, 25, 30], [0.25, 0.4, 0.5, 0.6, 0.8]);
+  const inKmh = Math.random() < 0.4, ans = inKmh ? Math.round(v * 36) / 10 : v;
+  const traps = [
+    { v: mu * g * r, msg: 'That\'s v². Take the square root: v = √(μgr).' },
+    { v: Math.sqrt(mu * r), msg: 'Include g: v = √(μgr).' },
+  ];
+  if (inKmh) traps.push({ v, msg: 'That\'s in m/s. Multiply by 3.6 to get km/h.' }, { v: v / 3.6, msg: 'To go from m/s to km/h, multiply by 3.6.' });
+  else traps.push({ v: v * 3.6, msg: 'That\'s in km/h. The question asks for m/s.' });
+  return {
+    type: 'num', answer: ans, unit: inKmh ? 'km/h' : 'm/s', units: UNITS.vel, tidy: ans,
+    prompt: `A flat curve has a radius of <strong>${r} m</strong>, and the coefficient of static friction is <strong>${mu}</strong>. What is the fastest a car can take the curve without sliding${inKmh ? ', <strong>in km/h</strong>' : ''}?`,
+    svg: svgFlatCurve({ rLabel: `r = ${r} m`, vLabel: 'v = ?' }),
+    hints: [
+      FRIC_HINT1 + ' Max speed is when friction is at its max, μmg.',
+      `μmg = mv²/r, so v = √(μgr) with μ = ${mu}, r = ${r} m, g = 10.${inKmh ? ' Then × 3.6 for km/h.' : ''}`,
+      `v = √(${mu} × 10 × ${r}) = √${fmt(mu * g * r)} = ${v} m/s.${inKmh ? ` In km/h: ${v} × 3.6 = ${fmt(ans)} km/h.` : ''}`,
+    ],
+    why: 'Max friction μmg supplies mv²/r, so v = √(μgr). Mass cancels.',
+    traps,
+  };
+}
+
+// Worksheet 1c style: 2 sig figs, no unit.
+function genMuSig() {
+  let v, r, mu;
+  do { v = pick([12, 15, 18, 24, 25, 30]); r = pick([25, 36, 45, 48, 75, 80, 90]); mu = v * v / (r * g); }
+  while (!close(roundSig(mu, 2), mu, 1e-9) || mu < 0.15 || mu > 1.2 || !sigOk(mu, 2));
+  return {
+    type: 'num', answer: mu, unit: 'no unit', units: UNITS.none, sig: 2, tidy: mu, xp: 25, ansText: `${fmtSig(mu, 2)} (no unit)`,
+    prompt: `A go-kart takes a flat circular turn of radius <strong>${r} m</strong> at <strong>${v} m/s</strong>. Find the minimum coefficient of static friction needed. Give the unit (if any) and 2 sig figs.`,
+    svg: svgFlatCurve({ rLabel: `r = ${r} m`, vLabel: `${v} m/s` }),
+    hints: [
+      FRIC_HINT1,
+      `μ = v²/(rg) with v = ${v} m/s, r = ${r} m, g = 10. Keep 2 sig figs.`,
+      `μ = ${v * v} / (${r} × 10) = ${v * v} / ${r * 10} = ${fmtSig(mu, 2)}. It has no unit because the units cancel.`,
+    ],
+    why: 'μ = v²/(rg). The m²/s² on top cancels the m·m/s² on the bottom, so μ has no unit.',
+    traps: [
+      { v: v / (r * g), msg: 'Looks like you forgot to square v.' },
+      { v: v * v / r, msg: 'That\'s v²/r. Divide by g too.' },
+    ],
+  };
+}
+
+/* ---------- Skill 6: vertical circle ---------- */
+function genTension() {
+  let m, r, v, a;
+  do { m = pick([0.5, 1, 2, 3]); r = pick([0.5, 1, 2]); v = pick([3, 4, 5, 6, 8, 10]); a = v * v / r; } while (!Number.isInteger(a) || a <= 12 || a > 200);
+  const top = Math.random() < 0.5, F = m * a, W = m * g, T = top ? F - W : F + W, sign = top ? '−' : '+';
+  return {
+    type: 'num', answer: T, unit: 'N', units: UNITS.force, tidy: T,
+    prompt: `A ${m} kg ball on a ${r} m string swings in a vertical circle. At the <strong>${top ? 'top' : 'bottom'}</strong> of the circle it moves at <strong>${v} m/s</strong>. Find the tension in the string.`,
+    svg: svgVertical({ where: top ? 'top' : 'bottom', vLabel: `${v} m/s`, rLabel: `r = ${r} m` }),
+    hints: [
+      `Concept: at the ${top ? 'top' : 'bottom'}, the net force points ${top ? 'down' : 'up'} to the center and equals mv²/r. Gravity always pulls down.`,
+      top ? `Top: T + mg = mv²/r, so T = mv²/r − mg. Use m = ${m} kg, v = ${v} m/s, r = ${r} m.` : `Bottom: T − mg = mv²/r, so T = mv²/r + mg. Use m = ${m} kg, v = ${v} m/s, r = ${r} m.`,
+      `mv²/r = ${m} × ${v}² / ${r} = ${fmt(F)} N. mg = ${m} × 10 = ${fmt(W)} N. T = ${fmt(F)} ${sign} ${fmt(W)} = ${fmt(T)} N.`,
+    ],
+    why: top ? 'At the top, gravity already pulls toward the center, so the string pulls less: T = mv²/r − mg.' : 'At the bottom, the string has to beat gravity and also supply mv²/r: T = mv²/r + mg.',
+    traps: [
+      { v: top ? F + W : F - W, msg: 'Top vs bottom sign mix-up. Top: T = mv²/r − mg. Bottom: T = mv²/r + mg.' },
+      { v: F, msg: 'That\'s mv²/r, the net force. Gravity changes what the string has to do, so add or subtract mg.' },
+      { v: W, msg: 'That\'s just the weight. The ball is moving in a circle, so T is not mg.' },
+      { v: top ? m * v / r - W : m * v / r + W, msg: 'Looks like you forgot to square v.' },
+    ],
+  };
+}
+
+function genMinTop() {
+  const r = pick([0.4, 0.9, 1.6, 2.5, 3.6, 4.9, 6.4, 8.1, 10]), v = Math.round(Math.sqrt(g * r));
+  const c = pick([
+    { t: `a ball on a ${r} m string`, end: 'the string just goes slack (T = 0)', coaster: false },
+    { t: `a bucket of water swung on a ${r} m rope`, end: 'the water just barely stays in (T = 0)', coaster: false },
+    { t: `a roller coaster car going around a loop of radius ${r} m`, end: 'the car just barely stays on the track (N = 0)', coaster: true },
+  ]);
+  return {
+    type: 'num', answer: v, unit: 'm/s', units: UNITS.vel, tidy: v,
+    prompt: `Picture ${c.t} moving in a vertical circle. What is the slowest speed at the <strong>top</strong> where ${c.end}?`,
+    svg: svgVertical({ where: 'top', vLabel: 'v = ?', rLabel: `r = ${r} m`, coaster: c.coaster }),
+    hints: [
+      'Concept: at the top, gravity points to the center. At the slowest possible speed, gravity alone supplies the centripetal force.',
+      `Set ${c.coaster ? 'N' : 'T'} = 0: mg = mv²/r, so v = √(gr) with r = ${r} m.`,
+      `v = √(10 × ${r}) = √${fmt(g * r)} = ${v} m/s.`,
+    ],
+    why: 'At the minimum speed, mg alone is the centripetal force: mg = mv²/r, so v = √(gr).',
+    traps: [
+      { v: g * r, msg: 'That\'s v². Take the square root: v = √(gr).' },
+      { v: Math.sqrt(r), msg: 'Include g: v = √(gr).' },
+      { v: Math.sqrt(2 * g * r), msg: 'No factor of 2 here. Just mg = mv²/r, so v = √(gr).' },
+    ],
+  };
+}
+
+function genFerris() {
+  for (;;) { const p = ferrisTry(); if (isTidy(p.tidy)) return p; }
+}
+function ferrisTry() {
+  const m = pick([40, 50, 60, 70, 80]), top = Math.random() < 0.5, usePeriod = Math.random() < 0.4;
+  let r, v, T, a, aClean;
+  if (usePeriod) {
+    do { r = pick([5, 10, 20, 25, 40]); T = pick([10, 20, 40]); aClean = 40 * r / (T * T); }
+    while (!isTidy(aClean) || aClean < 0.1 || aClean > 5 || !isTidy(m * aClean));
+    a = 4 * Math.PI ** 2 * r / (T * T);
+  } else { [v, r] = hillPair(5, [2, 3, 4, 5, 6, 8, 10]); a = aClean = v * v / r; }
+  const W = m * g, N = top ? m * (g - a) : m * (g + a), Nc = top ? m * (g - aClean) : m * (g + aClean), sign = top ? '−' : '+';
+  return {
+    type: 'num', answer: N, unit: 'N', units: UNITS.force, tidy: Nc, ansText: `${usePeriod ? 'about ' : ''}${fmt(Nc)} N`,
+    prompt: `A ${m} kg rider sits on a Ferris wheel of radius <strong>${r} m</strong> that ${usePeriod ? `turns once every <strong>${T} s</strong>` : `carries the rider at <strong>${v} m/s</strong>`}. Find the normal force from the seat on the rider at the <strong>${top ? 'top' : 'bottom'}</strong> of the wheel.${usePeriod ? ' No calculator: use π² ≈ 10.' : ''}`,
+    svg: svgFerris({ where: top ? 'top' : 'bottom', rLabel: `r = ${r} m`, label: usePeriod ? `T = ${T} s` : `${v} m/s` }),
+    hints: [
+      `Concept: the rider moves in a circle, so the net force points to the center: ${top ? 'down at the top' : 'up at the bottom'}. Same idea as a ${top ? 'hill' : 'valley'}.`,
+      `${usePeriod ? 'Find a = 4π²r/T² ≈ 40r/T² first. ' : ''}${top ? 'Top: mg − N = ma, so N = m(g − a).' : 'Bottom: N − mg = ma, so N = m(g + a).'}`,
+      `${usePeriod ? `a ≈ 40 × ${r} / ${T}² = ${fmt(aClean)} m/s².` : `a = v²/r = ${v}² / ${r} = ${fmt(aClean)} m/s².`} N = ${m} × (10 ${sign} ${fmt(aClean)}) = ${fmt(Nc)} N.`,
+    ],
+    why: top ? 'At the top you feel lighter: N = m(g − v²/r).' : 'At the bottom you feel heavier: N = m(g + v²/r).',
+    traps: [
+      { v: top ? m * (g + a) : m * (g - a), msg: 'Top vs bottom sign mix-up. Top: N = mg − mv²/r. Bottom: N = mg + mv²/r.' },
+      { v: W, msg: 'That\'s just the weight. The rider is curving, so N is not mg.' },
+      { v: m * a, msg: 'That\'s the net force, ma. Combine it with mg to get N.' },
+    ],
+  };
+}
+
+/* ---------- Skill 7: ratio reasoning ---------- */
+const kText = k => ({ 2: 'twice', 3: 'three times', 4: 'four times', 0.5: 'half' })[k];
+function factorLabel(x) {
+  if (close(x, 1, 1e-9)) return 'Stays the same';
+  return x > 1 ? `${fmt(x)} times as big` : `1/${fmt(1 / x)} as big`;
+}
+function ratioMistake(exp, chosen, why) {
+  if (exp === 0) return 'It doesn\'t change. ' + why;
+  if (chosen === 0) return 'It does change. ' + why;
+  if (Math.sign(chosen) !== Math.sign(exp)) return 'Wrong direction. ' + why;
+  return 'Wrong ratio exponent. ' + why;
+}
+const RATIO_SCEN = [
+  { setup: k => `Two coins sit on the same spinning turntable. Coin B is ${kText(k)} as far from the center as coin A.`, cmp: w => `How does coin B's ${w} compare to coin A's?`, change: 'radius',
+    asks: [['speed', 1, 'Same turntable means same period T, and v = 2πr/T, so v ∝ r.'], ['centripetal acceleration', 1, 'Same T, and a = 4π²r/T², so a ∝ r.'], ['period', 0, 'Everything on a rigid turntable goes around in the same time.']],
+    svg: k => svgTurntable({ label: 'same turntable', points: [{ f: k > 1 ? 0.35 : 0.85, a: 150, label: 'A' }, { f: k > 1 ? Math.min(0.95, 0.35 * k) : 0.85 * k, a: 30, label: 'B' }] }) },
+  { setup: k => `Two cars take flat curves at the same speed. Curve B has ${kText(k)} the radius of curve A.`, cmp: w => `How does car B's ${w} compare to car A's?`, change: 'radius',
+    asks: [['centripetal acceleration', -1, 'a = v²/r with v fixed, so a ∝ 1/r.'], ['minimum friction coefficient needed', -1, 'μ = v²/(rg) with v fixed, so μ ∝ 1/r.']],
+    svg: k => svgCorners({ r1Label: k > 1 ? 'A: r' : `B: ${kText(k)} r`, r2Label: k > 1 ? `B: ${k}r` : 'A: r' }) },
+  { setup: k => `A car takes the same curve twice. The second time it goes ${kText(k)} as fast.`, cmp: w => `How does the ${w} the second time compare to the first?`, change: 'speed',
+    asks: [['centripetal acceleration', 2, 'a = v²/r with r fixed, so a ∝ v².'], ['net force needed', 2, 'F = mv²/r with m and r fixed, so F ∝ v².']],
+    svg: k => svgCircleRV({ vLabel: `v, then ${fmt(k)}v`, rLabel: 'same r' }) },
+  { setup: k => `A fan is switched to a setting where it spins ${kText(k)} as fast (rpm × ${k}). Watch the same point on a blade.`, cmp: w => `How does the point's ${w} compare to before?`, change: 'frequency',
+    asks: [['speed', 1, 'v = 2πr·f with r fixed, so v ∝ f.'], ['centripetal acceleration', 2, 'a = 4π²r·f² with r fixed, so a ∝ f².'], ['period', -1, 'T = 1/f, so T ∝ 1/f.']],
+    svg: k => svgTurntable({ label: `rpm × ${k}`, rLabel: 'same r' }) },
+];
+
+function genRatioMC() {
+  const sc = pick(RATIO_SCEN), k = pick([2, 3, 4, 0.5]), [what, exp, why] = pick(sc.asks);
+  const exps = [-2, -1, 0, 1, 2], vals = exps.map(e => k ** e);
+  const order = exps.map((e, i) => ({ e, v: vals[i] })).sort((a, b) => a.v - b.v);
+  const answer = order.findIndex(o => o.e === exp);
+  const choiceTraps = {}; order.forEach((o, i) => { if (i !== answer) choiceTraps[i] = ratioMistake(exp, o.e, why); });
+  return {
+    type: 'mc', choices: order.map(o => factorLabel(o.v)), answer, choiceTraps,
+    prompt: `${sc.setup(k)} ${sc.cmp(what)}`,
+    svg: sc.svg(k),
+    hints: [
+      'Concept: write the formula, cross out what stays the same, and see how the quantity depends on what changed.',
+      why,
+      `The ${sc.change} goes × ${fmt(k)}. ${what[0].toUpperCase() + what.slice(1)} ∝ (${sc.change})${exp === 1 ? '' : `^${exp}`}, so it goes × ${fmt(k)}${exp === 1 ? '' : `^${exp}`} = ${fmt(k ** exp)}. ${factorLabel(k ** exp)}.`,
+    ],
+    why: `${why} So the factor is ${fmt(k)}${exp === 1 ? '' : `^${exp}`} = ${fmt(k ** exp)}.`,
+  };
+}
+
+function genRatioNum() {
+  const kind = pick(['speed_r', 'r_speed', 'tt']);
+  if (kind === 'tt') {
+    const r1 = pick([0.1, 0.15, 0.2]), k = pick([2, 3]), r2 = roundSig(r1 * k, 3), v1 = pick([0.5, 1, 1.5, 2, 3]), v2 = v1 * k;
+    const why = 'Same turntable means same period, and v = 2πr/T, so v ∝ r.';
+    return {
+      type: 'num', answer: v2, unit: 'm/s', units: UNITS.vel, tidy: v2,
+      prompt: `On a spinning turntable, a coin <strong>${r1} m</strong> from the center moves at <strong>${v1} m/s</strong>. How fast does a coin <strong>${r2} m</strong> from the center move?`,
+      svg: svgTurntable({ label: 'same turntable', points: [{ f: 0.35, a: 150, label: `${r1} m` }, { f: Math.min(0.95, 0.35 * k), a: 30, label: `${r2} m` }] }),
+      hints: ['Concept: on one turntable everything shares the same period. Use a ratio instead of finding T.', why, `r goes × ${k}, so v goes × ${k}: ${v1} × ${k} = ${fmt(v2)} m/s.`],
+      why: `${why} The radius is ${k} times bigger, so the speed is too.`,
+      traps: [-1, 0, 2].map(e => ({ v: v1 * k ** e, msg: ratioMistake(1, e, why) })),
+    };
+  }
+  const [v, r] = vrPair([4, 6, 8, 10, 12, 20], 2, 50), a1 = v * v / r;
+  const k = kind === 'speed_r' ? pick([2, 4, 0.5]) : pick([2, 3, 0.5]);
+  const exp = kind === 'speed_r' ? -1 : 2, a2 = a1 * k ** exp;
+  if (!isTidy(a2)) return genRatioNum();
+  const why = kind === 'speed_r' ? 'a = v²/r with v fixed, so a ∝ 1/r.' : 'a = v²/r with r fixed, so a ∝ v².';
+  return {
+    type: 'num', answer: a2, unit: 'm/s²', units: UNITS.acc, tidy: a2,
+    prompt: kind === 'speed_r'
+      ? `Car A takes a curve of radius ${r} m at ${v} m/s, so its centripetal acceleration is <strong>${fmt(a1)} m/s²</strong>. Car B goes the same speed around a curve with <strong>${kText(k)} the radius</strong>. What is car B's centripetal acceleration?`
+      : `A car takes a curve at ${v} m/s with a centripetal acceleration of <strong>${fmt(a1)} m/s²</strong>. On the same curve it now goes <strong>${kText(k)} as fast</strong>. What is the new centripetal acceleration?`,
+    svg: kind === 'speed_r' ? svgCorners({ r1Label: k > 1 ? `A: ${r} m` : `B: ${fmt(r * k)} m`, r2Label: k > 1 ? `B: ${fmt(r * k)} m` : `A: ${r} m` }) : svgCircleRV({ vLabel: `${v} → ${fmt(v * k)} m/s`, rLabel: 'same r' }),
+    hints: ['Concept: use a ratio. Only one thing changes, so just scale the old answer.', why,
+      `${kind === 'speed_r' ? 'r' : 'v'} goes × ${fmt(k)}, so a goes × ${fmt(k)}${exp === 1 ? '' : `^${exp}`} = ${fmt(k ** exp)}. a = ${fmt(a1)} × ${fmt(k ** exp)} = ${fmt(a2)} m/s².`],
+    why: `${why} Factor ${fmt(k ** exp)}, so ${fmt(a1)} becomes ${fmt(a2)}.`,
+    traps: [-2, -1, 0, 1, 2].filter(e => e !== exp).map(e => ({ v: a1 * k ** e, msg: ratioMistake(exp, e, why) })),
+  };
+}
+
+/* ---------- Skill 8: Kepler's third law ---------- */
+const KEP_HINT1 = 'Concept: two orbits around the same body means Kepler\'s third law: T²/r³ is the same for both.';
+const kepTraps = (base, k, ans, flippedMsg) => [
+  { v: base * k, msg: 'Not linear. T² ∝ r³, so you need the 3/2 or 2/3 power, not a straight ratio.' },
+  { v: base * k ** 2, msg: 'Close, but the exponent is off. Use T² ∝ r³.' },
+  { v: base * k ** 3, msg: 'You cubed the ratio but skipped the square root (or the cube root) at the end.' },
+  { v: base * Math.sqrt(k), msg: 'Exponent is off. Use T² ∝ r³.' },
+  { v: flippedMsg[0], msg: flippedMsg[1] },
+  { v: base, msg: 'Different orbit, different value. Farther out means a longer period.' },
+];
+
+function genKepT() {
+  const T1 = pick([10, 12, 20, 24, 30, 42, 50, 60]), k = pick([2, 3, 4, 9, 0.25, 16]), T2 = T1 * k ** 1.5;
+  const kw = k === 0.25 ? 'r/4' : `${k}r`;
+  return {
+    type: 'num', answer: T2, unit: 'days', units: UNITS.days, ansText: `about ${fmt(T2)} days`,
+    prompt: `Moon A orbits a planet at radius r with a period of <strong>${T1} days</strong>. Moon B orbits the same planet at radius <strong>${kw}</strong>. What is moon B's period?`,
+    svg: svgOrbit({ a: `A: r, ${T1} d`, b: `B: ${kw}, T = ?`, aInner: k > 1 }),
+    hints: [KEP_HINT1, `T₂²/T₁² = r₂³/r₁³, so T₂ = T₁ × (r₂/r₁)^(3/2). Here r₂/r₁ = ${fmt(k)} and T₁ = ${T1} days.`,
+      `(r₂/r₁)³ = ${fmt(k)}³ = ${fmt(k ** 3)}. T₂² = ${T1}² × ${fmt(k ** 3)} = ${fmt(T1 * T1 * k ** 3)}. T₂ = √${fmt(T1 * T1 * k ** 3)} ≈ ${fmt(T2)} days.`],
+    why: k > 1 ? 'Farther out, the moon moves slower and has a longer path, so T grows faster than r: T ∝ r^(3/2).' : 'Closer in, the moon moves faster on a shorter path, so T shrinks faster than r: T ∝ r^(3/2).',
+    traps: kepTraps(T1, k, T2, [T1 * k ** (2 / 3), 'Exponent flipped. T scales as r^(3/2), not r^(2/3).']),
+  };
+}
+
+function genKepR() {
+  const tf = pick([8, 27, 0.125, 64]), Rf = Math.round(Math.cbrt(tf * tf) * 1e6) / 1e6, R1 = pick([0.5, 1, 1.5, 2, 3]), R2 = R1 * Rf;
+  const tw = tf === 0.125 ? '1/8 of' : `${tf} times`;
+  return {
+    type: 'num', answer: R2, unit: 'AU', units: UNITS.au,
+    prompt: `Planet A orbits a star at <strong>${R1} AU</strong>. Planet B orbits the same star with a period <strong>${tw}</strong> planet A's. How far is planet B from the star?`,
+    svg: svgOrbit({ center: 'star', a: `A: ${R1} AU`, b: `B: ${tf === 0.125 ? 'T/8' : tf + 'T'}`, aInner: tf > 1 }),
+    hints: [KEP_HINT1, `r₂³/r₁³ = T₂²/T₁², so r₂ = r₁ × (T₂/T₁)^(2/3). Here T₂/T₁ = ${fmt(tf)}.`,
+      `(T₂/T₁)² = ${fmt(tf * tf)}. Cube root of ${fmt(tf * tf)} = ${fmt(Rf)}. r₂ = ${R1} × ${fmt(Rf)} = ${fmt(R2)} AU.`],
+    why: 'Solve T² ∝ r³ for r: r ∝ T^(2/3). Square the period ratio, then take the cube root.',
+    traps: kepTraps(R1, tf, R2, [R1 * tf ** 1.5, 'Exponent flipped. r scales as T^(2/3), not T^(3/2).']),
+  };
+}
+
+function genKepSun() {
+  const askT = Math.random() < 0.5;
+  if (askT) {
+    const R = pick([4, 9, 16, 2.25, 6.25, 1.69]), T = R ** 1.5;
+    return {
+      type: 'num', answer: T, unit: 'years', units: UNITS.years, ansText: `${fmt(T)} years`,
+      prompt: `Earth orbits the Sun at 1 AU with a period of 1 year. An asteroid orbits the Sun at <strong>${R} AU</strong>. What is the asteroid's period?`,
+      svg: svgOrbit({ center: 'star', a: 'Earth: 1 AU, 1 yr', b: `asteroid: ${R} AU`, aInner: true }),
+      hints: [KEP_HINT1 + ' Compare with Earth.', `With Earth as orbit 1: T² = r³ when T is in years and r is in AU. r = ${R} AU.`, `T² = ${R}³ = ${fmt(R ** 3)}, so T = √${fmt(R ** 3)} = ${fmt(T)} years.`],
+      why: 'Using Earth (1 AU, 1 year) as the reference, T² = r³ in years and AU.',
+      traps: kepTraps(1, R, T, [R ** (2 / 3), 'Exponent flipped. T = r^(3/2).']).filter(t => t.v !== 1),
+    };
+  }
+  const T = pick([8, 27, 64, 125, 1000]), R = Math.round(Math.cbrt(T * T) * 1e6) / 1e6;
+  return {
+    type: 'num', answer: R, unit: 'AU', units: UNITS.au,
+    prompt: `Earth orbits the Sun at 1 AU with a period of 1 year. A comet's orbit (treat it as a circle) has a period of <strong>${T} years</strong>. How far is it from the Sun?`,
+    svg: svgOrbit({ center: 'star', a: 'Earth: 1 AU, 1 yr', b: `comet: ${T} yr`, aInner: true }),
+    hints: [KEP_HINT1 + ' Compare with Earth.', `With Earth as orbit 1: r³ = T² when T is in years and r is in AU. T = ${T} years.`, `r³ = ${T}² = ${fmt(T * T)}, so r = ∛${fmt(T * T)} = ${fmt(R)} AU.`],
+    why: 'Using Earth as the reference, r³ = T². Square the period, then take the cube root.',
+    traps: kepTraps(1, T, R, [T ** 1.5, 'Exponent flipped. r = T^(2/3).']).filter(t => t.v !== 1),
+  };
+}
+
+function genKepGLE() {
+  const r1 = pick([1, 2, 3]), k = pick([2, 3, 4]), r2 = r1 * k;
+  const c = pick([
+    { q: 'planet B\'s orbital period', vs: 'planet A\'s', A: r2 ** 1.5, B: r1 ** 1.5, mis: 'Farther planets take longer: T² ∝ r³.' },
+    { q: 'planet B\'s orbital speed', vs: 'planet A\'s', A: r2 ** -0.5, B: r1 ** -0.5, mis: 'Farther planets move slower: v = √(GM/r).' },
+    { q: 'T²/r³ for planet B', vs: 'T²/r³ for planet A', A: 1, B: 1, mis: 'Kepler\'s third law says T²/r³ is the same for everything orbiting the same star.' },
+    { q: 'the star\'s gravitational pull per kg at planet B\'s orbit', vs: 'at planet A\'s orbit', A: r2 ** -2, B: r1 ** -2, mis: 'Gravity weakens with distance: g = GM/r².' },
+  ]);
+  const ans = Math.abs(c.A - c.B) < 1e-12 ? 2 : (c.A > c.B ? 0 : 1);
+  const choiceTraps = {}; [0, 1, 2].forEach(i => { if (i !== ans) choiceTraps[i] = c.mis; });
+  return {
+    type: 'mc', choices: GLE, answer: ans, choiceTraps,
+    prompt: `Planet A orbits a star at <strong>${r1} AU</strong>. Planet B orbits the same star at <strong>${r2} AU</strong>. Is <strong>${c.q}</strong> greater than, less than, or equal to <strong>${c.vs}</strong>?`,
+    svg: svgOrbit({ center: 'star', a: `A: ${r1} AU`, b: `B: ${r2} AU`, aInner: true }),
+    hints: [KEP_HINT1, 'Useful facts: T² ∝ r³, v = √(GM/r), g = GM/r². Same star means same M.', `B is ${k} times as far. ${c.mis} So the answer is ${GLE[ans].toLowerCase()}.`],
+    why: c.mis,
+  };
+}
+
+/* ---------- Skill 9: gravitation ---------- */
+const GRAV_HINT1 = 'Concept: Newton\'s law of gravitation, F = Gm₁m₂/d². Force goes up with each mass and down with distance squared.';
+function genFScale() {
+  const DW = { 2: 'doubles', 3: 'triples', 0.5: 'is cut in half', 4: 'becomes 4 times bigger' };
+  const MW = [{ t: 'one of the masses triples', f: 3 }, { t: 'one of the masses doubles', f: 2 }, { t: 'both masses double', f: 4 }, { t: 'the masses stay the same', f: 1 }, { t: 'one of the masses is cut in half', f: 0.5 }];
+  let F1, kd, mw, F2;
+  do { F1 = pick([12, 18, 24, 36, 48, 60, 72, 90, 120]); kd = pick([2, 3, 0.5, 4]); mw = pick(MW); F2 = F1 * mw.f / kd ** 2; } while (!isTidy(F2) || F2 < 0.5);
+  return {
+    type: 'num', answer: F2, unit: 'N', units: UNITS.force, tidy: F2,
+    prompt: `Two asteroids pull on each other with a gravitational force of <strong>${F1} N</strong>. The distance between them <strong>${DW[kd]}</strong>, and <strong>${mw.t}</strong>. What is the new force?`,
+    svg: svgMasses({ m1: 'm₁', m2: 'm₂', d: `d × ${fmt(kd)}` }),
+    hints: [GRAV_HINT1, `Mass factor: × ${fmt(mw.f)}. Distance × ${fmt(kd)} means force × 1/${fmt(kd)}² = × ${fmt(1 / kd ** 2)}.`,
+      `F = ${F1} × ${fmt(mw.f)} × ${fmt(1 / kd ** 2)} = ${fmt(F2)} N.`],
+    why: `Masses multiply straight in (× ${fmt(mw.f)}). Distance is squared on the bottom (× 1/${fmt(kd ** 2)}).`,
+    traps: [
+      { v: F1 * mw.f / kd, msg: 'Square the distance factor. F ∝ 1/d², not 1/d.' },
+      { v: F1 * mw.f * kd ** 2, msg: 'Distance is on the bottom. Farther apart means weaker, so divide by the factor squared.' },
+      { v: F1 / kd ** 2, msg: 'Don\'t forget the mass change. F goes up with each mass.' },
+      { v: F1 * mw.f, msg: 'Don\'t forget the distance change. F ∝ 1/d².' },
+    ],
+  };
+}
+
+function genGM() {
+  const askGM = Math.random() < 0.35;
+  const M0 = pick([6.4e23, 6e24, 8.7e25, 1e26, 5.7e26, 1.9e27]) * (0.7 + 0.6 * Math.random());
+  const r = roundSig(10 ** (8 + Math.random() * 1.2), 3);
+  const Ts0 = 2 * Math.PI * Math.sqrt(r ** 3 / (G * M0));
+  const inDays = Ts0 > 2 * 86400, per = inDays ? 86400 : 3600, unitT = inDays ? 'days' : 'hours';
+  const Tg = roundSig(Ts0 / per, 3), Ts = Tg * per;
+  const GM = 4 * Math.PI ** 2 * r ** 3 / (Ts * Ts), M = GM / G, ans = askGM ? GM : M;
+  const traps = [
+    { v: (askGM ? 1 : 1 / G) * 4 * Math.PI ** 2 * r ** 3 / (Tg * Tg), msg: `Convert the period to seconds first (1 ${inDays ? 'day = 86 400' : 'hour = 3600'} s).` },
+    { v: (askGM ? 1 : 1 / G) * 4 * Math.PI ** 2 * r ** 3 / Ts, msg: 'Square the period: T².' },
+    { v: (askGM ? 1 : 1 / G) * 4 * Math.PI ** 2 * r ** 2 / (Ts * Ts), msg: 'Cube the radius: r³.' },
+    { v: (askGM ? 1 : 1 / G) * r ** 3 / (Ts * Ts), msg: 'Don\'t forget the 4π².' },
+    askGM ? { v: M, msg: 'That\'s M. The question asks for GM, so don\'t divide by G.' } : { v: GM, msg: 'That\'s GM. Divide by G = 6.67 × 10⁻¹¹ to get M.' },
+  ];
+  return {
+    type: 'num', answer: ans, unit: askGM ? 'm³/s²' : 'kg', units: UNITS.mass, sig: 3, xp: 30, ansText: `${fmtSig(ans, 3)} ${askGM ? 'm³/s²' : 'kg'}`,
+    prompt: `A moon orbits a planet in a circle of radius <strong>${fmtSig(r, 3)} m</strong> with a period of <strong>${fmtSig(Tg, 3)} ${unitT}</strong>. Find ${askGM ? 'the value of <strong>GM</strong> for the planet' : 'the <strong>mass</strong> of the planet'}. Give the unit and 3 sig figs.`,
+    svg: svgOrbit({ a: `moon, r = ${fmtSig(r, 3)} m`, b: null }),
+    hints: [
+      'Concept: the planet\'s gravity is the centripetal force on the moon. GMm/r² = m(4π²r/T²) gives GM = 4π²r³/T².',
+      `Convert T to seconds: ${fmtSig(Tg, 3)} × ${per} = ${fmt(Ts, 4)} s. Then GM = 4π²r³/T²${askGM ? '' : ', and M = GM/G'}.`,
+      `GM = 4π²(${fmt(r)})³ / (${fmt(Ts, 4)})² = ${fmt(GM, 4)} m³/s².${askGM ? '' : ` M = ${fmt(GM, 4)} / (6.67 × 10<sup>-11</sup>) = ${fmtSig(M, 3)} kg.`}`,
+    ],
+    why: 'Gravity supplies the centripetal force, so GM = 4π²r³/T². T must be in seconds.',
+    traps,
+  };
+}
+
+function orbitSetup() {
+  const h = pick([300, 350, 400, 420, 500, 600, 800, 1000, 2000]);
+  return { h, r: RE + h * 1000, name: (h >= 400 && h <= 420) ? 'The ISS' : 'A satellite' };
+}
+function genOrbitV() {
+  const { h, r, name } = orbitSetup(), GMe = G * ME, v = Math.sqrt(GMe / r);
+  return {
+    type: 'num', answer: v, unit: 'm/s', units: UNITS.vel2, alt: { 'km/s': 1e-3 }, sig: 3, xp: 30, ansText: `${fmtSig(v, 3)} m/s (${fmtSig(v / 1000, 3)} km/s)`,
+    prompt: `${name} orbits <strong>${h} km</strong> above Earth's surface. Find its orbital speed. Give the unit and 3 sig figs.`,
+    svg: svgOrbit({ center: 'Earth', a: `${h} km up`, b: null }),
+    hints: [
+      'Concept: gravity is the centripetal force. GMm/r² = mv²/r, so v = √(GM/r). r is measured from Earth\'s center.',
+      `r = r_E + h = 6.38 × 10<sup>6</sup> + ${h} × 10<sup>3</sup> = ${fmt(r, 4)} m. Then v = √(GM/r) with G and M_E from the constants box.`,
+      `v = √(6.67 × 10<sup>-11</sup> × 5.98 × 10<sup>24</sup> / ${fmt(r, 4)}) = √${fmt(GMe / r, 4)} = ${fmtSig(v, 3)} m/s.`,
+    ],
+    why: 'v = √(GM/r), with r from Earth\'s center: radius plus altitude.',
+    traps: [
+      { v: Math.sqrt(GMe / (h * 1000)), msg: 'Use r = Earth\'s radius + altitude, not just the altitude.' },
+      { v: Math.sqrt(GMe / RE), msg: 'Add the altitude: r = r_E + h.' },
+      { v: Math.sqrt(GMe / (RE + h)), msg: 'Convert the altitude to meters (× 1000) before adding.' },
+      { v: GMe / r, msg: 'Take the square root: v = √(GM/r).' },
+    ],
+  };
+}
+function genOrbitT() {
+  const { h, r, name } = orbitSetup(), GMe = G * ME, Ts = 2 * Math.PI * Math.sqrt(r ** 3 / GMe), Tm = Ts / 60;
+  return {
+    type: 'num', answer: Tm, unit: 'min', units: UNITS.min, alt: { s: 60, h: 1 / 60 }, sig: 3, xp: 30, ansText: `${fmtSig(Tm, 3)} min`,
+    prompt: `${name} orbits <strong>${h} km</strong> above Earth's surface. How long does one orbit take, in minutes? Give the unit and 3 sig figs.`,
+    svg: svgOrbit({ center: 'Earth', a: `${h} km up`, b: null }),
+    hints: [
+      'Concept: gravity is the centripetal force, so GM = 4π²r³/T². Solve for T. r is from Earth\'s center.',
+      `r = r_E + h = ${fmt(r, 4)} m. T = 2π√(r³/GM). Then ÷ 60 for minutes.`,
+      `T = 2π√((${fmt(r, 4)})³ / (6.67 × 10<sup>-11</sup> × 5.98 × 10<sup>24</sup>)) = ${fmt(Ts, 4)} s = ${fmtSig(Tm, 3)} min.`,
+    ],
+    why: 'T = 2π√(r³/GM), straight from GM = 4π²r³/T², with r = r_E + h.',
+    traps: [
+      { v: 2 * Math.PI * Math.sqrt((h * 1000) ** 3 / GMe) / 60, msg: 'Use r = Earth\'s radius + altitude, not just the altitude.' },
+      { v: 2 * Math.PI * Math.sqrt(RE ** 3 / GMe) / 60, msg: 'Add the altitude: r = r_E + h.' },
+      { v: Ts, msg: 'That\'s in seconds. Divide by 60 for minutes.' },
+      { v: 2 * Math.PI * (r ** 3 / GMe) / 60, msg: 'Take the square root: T = 2π√(r³/GM).' },
+    ],
+  };
+}
+
+/* ---------- Skill registry ---------- */
+Object.assign(UNITS, {
+  days: ['days', 'years', 'hours', 's'],
+  years: ['years', 'days', 'AU', 's'],
+  au: ['AU', 'km', 'years', 'days'],
+  mass: ['kg', 'm³/s²', 'N', 'm/s²'],
+  vel2: ['m/s', 'km/s', 'km/h', 'm/s²'],
+  min: ['min', 's', 'h', 'days'],
+});
+const SKILLS = [
+  { id: 'dir', name: 'Direction of force', blurb: 'Which way do acceleration and net force point?', section: 'circ', gens: [genDirClock, genDirVel, genDirBreak] },
+  { id: 'acc', name: 'Centripetal acceleration', blurb: 'a = v²/r, and solving for v or r', section: 'circ', gens: [genAccFind, genAccSpeed, genAccRadius, genAccSig] },
+  { id: 'per', name: 'Period, frequency, rpm', blurb: 'v = 2πr/T, f = 1/T, rpm conversions', section: 'circ', gens: [genRpm, genFT, genVfromT, genVfromRpm, genAfromT, genVsig] },
+  { id: 'hill', name: 'Hill vs valley', blurb: 'Normal force over hills and through dips', section: 'circ', gens: [genHillCompare, genHillN, genHillMax] },
+  { id: 'fric', name: 'Friction on a flat curve', blurb: 'μ = v²/(rg), with km/h to m/s', section: 'circ', gens: [genMu, genMuKmh, genVmax, genMuSig] },
+  { id: 'vert', name: 'Vertical circle', blurb: 'Tension top and bottom, Ferris wheels', section: 'circ', gens: [genTension, genMinTop, genFerris] },
+  { id: 'ratio', name: 'Ratio reasoning', blurb: 'Double r or v: what happens to a?', section: 'circ', gens: [genRatioMC, genRatioNum] },
+  { id: 'kep', name: 'Kepler\'s third law', blurb: 'T² ∝ r³ for two orbits', section: 'grav', gens: [genKepT, genKepR, genKepSun, genKepGLE] },
+  { id: 'grav', name: 'Gravitation', blurb: 'F = Gm₁m₂/d², GM, orbit speed', section: 'grav', gens: [genFScale, genGM, genOrbitV, genOrbitT] },
+];
+const SK = Object.fromEntries(SKILLS.map(s => [s.id, s]));
+
+function makeProblem(id, gi = null) {
+  const s = SK[id];
+  if (gi === null || gi >= s.gens.length) gi = ri(0, s.gens.length - 1);
+  const p = s.gens[gi]();
+  p.skill = id; p.gi = gi;
+  p.calc = p.calc ?? (s.section === 'grav');
+  p.traps ||= [];
+  p.tol ||= 0.02;
+  return p;
+}
+
+/* =====================================================================
+   5. Answer checking
+   ===================================================================== */
+const PLAIN_RE = /^[-+]?(\d+\.?\d*|\.\d+)((e[-+]?\d+)|([*x×]10\^[-+]?\d+))?$/;
+function parseAnswer(raw) {
+  const s0 = String(raw).trim().toLowerCase().replace(/\s+/g, '').replace(/,/g, '').replace(/−/g, '-');
+  if (!s0) return { ok: false };
+  let s = s0.replace(/π/g, 'pi').replace(/×/g, '*').replace(/(\d)x(?=\d)/g, '$1*').replace(/\^/g, '**');
+  s = s.replace(/pi/g, 'P')
+    .replace(/(\d|\)|P)(?=P|\()/g, '$1*')
+    .replace(/(P|\))(?=\d)/g, '$1*');
+  if (!/^[0-9.eP+\-*/()]+$/.test(s)) return { ok: false };
+  try {
+    const v = Function('"use strict";const P=Math.PI;return (' + s + ');')();
+    if (typeof v === 'number' && Number.isFinite(v)) return { ok: true, v, plain: PLAIN_RE.test(s0) };
+  } catch (e) { /* fallthrough */ }
+  return { ok: false };
+}
+function sigCount(raw) {
+  let s = String(raw).trim().toLowerCase().replace(/\s+/g, '').replace(/^[-+]/, '');
+  s = s.split(/e|[*x×]10\^/)[0];
+  if (s.includes('.')) return s.replace('.', '').replace(/^0+/, '').length || 1;
+  return s.replace(/^0+/, '').replace(/0+$/, '').length || 1;
+}
+function diagnose(p, val) {
+  for (const t of p.traps) {
+    if (Number.isFinite(t.v) && close(val, t.v, p.tol) && !close(t.v, p.answer, p.tol)) return t.msg;
+  }
+  if (p.answer !== 0 && close(-val, p.answer, p.tol)) return 'Right size, wrong sign.';
+  const ratio = val / p.answer;
+  if (ratio > 0) {
+    const l = Math.log10(ratio), k = Math.round(l);
+    if (k !== 0 && Math.abs(l - k) < 0.01) return 'Off by a power of ten. Check unit conversions (cm to m, km to m) and your exponents.';
+  }
+  return null;
+}
+function gradeNum(p, raw, unit) {
+  const r = parseAnswer(raw);
+  if (!r.ok) return { invalid: 'Type a number, like 12, 0.5, 3pi, or 6.67e-11.' };
+  if (p.units && !unit) return { invalid: 'Pick a unit.', focusUnit: true };
+  const altOk = p.alt && unit in p.alt && close(r.v, p.answer * p.alt[unit], p.tol);
+  if (close(r.v, p.answer, p.tol) || altOk) {
+    if (p.units && unit !== p.unit && !altOk) return { ok: false, msg: `Your number is right, but the unit is off. It should be ${p.unit}.` };
+    if (p.sig) {
+      if (!r.plain) return { ok: false, msg: `Right value. Write it as a plain number with ${p.sig} sig figs, like ${p.answer.toPrecision(p.sig)}.` };
+      const n = sigCount(raw);
+      if (n !== p.sig) return { ok: false, msg: `Right value, but that's ${n} sig fig${n === 1 ? '' : 's'}. The problem asks for ${p.sig}.` };
+    }
+    return { ok: true };
+  }
+  return { ok: false, msg: diagnose(p, r.v) };
+}
+function answerText(p) {
+  if (p.type === 'mc') return p.choices[p.answer];
+  if (p.ansText) return p.ansText;
+  return `${p.sig ? fmtSig(p.answer, p.sig) : fmt(p.answer)} ${p.unit && p.unit !== 'no unit' ? p.unit : ''}`.trim();
+}
+
+/* =====================================================================
+   6. Scheduler
+   ===================================================================== */
+const P = { cur: null, focus: null, label: 'Mixed practice', lastSkill: null, lastGi: null, session: { xp: 0, correct: 0, total: 0 } };
+
+function missRate(id) {
+  const h = sk(id).hist.slice(-8);
+  if (!h.length) return 0.5;
+  return h.filter(x => !x).length / h.length;
+}
+function weightFor(id) {
+  let w = 1 + 4 * missRate(id);
+  if (sk(id).mastered) w *= 0.5;
+  return w;
+}
+function pickSkill(pool) {
+  const ws = pool.map(weightFor), total = ws.reduce((a, b) => a + b, 0);
+  let x = Math.random() * total;
+  for (let i = 0; i < pool.length; i++) { x -= ws[i]; if (x <= 0) return pool[i]; }
+  return pool[pool.length - 1];
+}
+function weakest(n = 3) {
+  return SKILLS.map(s => s.id).filter(id => sk(id).seen > 0)
+    .sort((a, b) => missRate(b) - missRate(a) || sk(a).qual - sk(b).qual).slice(0, n);
+}
+function nextProblem() {
+  const pool = (P.focus && P.focus.length) ? P.focus.filter(id => SK[id]) : SKILLS.map(s => s.id);
+  let p;
+  if (P.again && P.again.length) {
+    // Replaying the missed list: same problem type, fresh numbers.
+    const q = P.again.shift();
+    p = makeProblem(q.skill, q.gi); p.retry = true;
+    P.label = `Missed problems: ${P.againTotal - P.again.length} of ${P.againTotal}`;
+    P.cur = Object.assign(p, { hintsUsed: 0, done: false });
+    P.lastSkill = p.skill; P.lastGi = p.gi;
+    save(); renderProblem(); return;
+  }
+  if (P.again) {
+    P.again = null; P.label = 'Missed skills';
+    toast('Missed list done', 'Every problem came back with new numbers. Now mixing those skills.', 'success');
+  }
+  S.queue.forEach(q => { q.due--; });
+  const qi = S.queue.findIndex(q => q.due <= 0 && pool.includes(q.skill));
+  if (qi >= 0) {
+    const q = S.queue.splice(qi, 1)[0];
+    p = makeProblem(q.skill, q.gi); p.retry = true;
+  } else {
+    let id = pickSkill(pool);
+    if (pool.length > 1 && id === P.lastSkill && Math.random() < 0.5) id = pickSkill(pool);
+    let gi = ri(0, SK[id].gens.length - 1);
+    if (id === P.lastSkill && gi === P.lastGi && SK[id].gens.length > 1) gi = (gi + 1) % SK[id].gens.length;
+    p = makeProblem(id, gi);
+  }
+  P.cur = Object.assign(p, { hintsUsed: 0, done: false });
+  P.lastSkill = p.skill; P.lastGi = p.gi;
+  save();
+  renderProblem();
+}
+function queueRetry(p) {
+  S.queue = S.queue.filter(q => !(q.skill === p.skill && q.gi === p.gi));
+  S.queue.push({ skill: p.skill, gi: p.gi, due: ri(3, 5) });
+  if (S.queue.length > 30) S.queue.shift();
+}
+
+/* =====================================================================
+   7. Game layer
+   ===================================================================== */
+const LEVELS = [
+  [0, 'Rookie'], [100, 'Spinner'], [250, 'Curve rider'], [450, 'Loop runner'], [700, 'Orbit cadet'],
+  [1000, 'Kepler scout'], [1400, 'Gravity wrangler'], [1900, 'Orbit engineer'], [2500, 'Mission specialist'],
+  [3200, 'Physics ace'], [4000, 'Test crusher'], [5000, 'Legend of the loop'],
+];
+const HINT_MULT = [1, 0.7, 0.4, 0.2];
+const HINT_NAMES = ['Concept', 'Formula and plug-ins', 'Worked solution'];
+const ACH = [
+  { id: 'first_try', name: 'First try', desc: 'Get a problem right with no hints.' },
+  { id: 'streak5', name: 'On a roll', desc: '5 correct in a row.' },
+  { id: 'streak10', name: 'Locked in', desc: '10 correct in a row.' },
+  { id: 'streak20', name: 'Unstoppable', desc: '20 correct in a row.' },
+  { id: 'comeback', name: 'Comeback', desc: 'Bounce back with a correct answer right after a miss.' },
+  { id: 'rematch', name: 'Rematch won', desc: 'Beat a problem type that got you before.' },
+  { id: 'first_master', name: 'First mastery', desc: 'Master any skill.' },
+  { id: 'clean_master', name: 'No training wheels', desc: 'Master a skill without using any hints.' },
+  { id: 'circ_master', name: 'Circle boss', desc: 'Master all 7 circular motion skills.' },
+  { id: 'grav_master', name: 'Orbit boss', desc: 'Master Kepler and gravitation.' },
+  { id: 'all_master', name: 'Full map', desc: 'Master every skill.' },
+  { id: 'sig_figs', name: 'Detail oriented', desc: 'Nail 5 problems that check units and sig figs.' },
+  { id: 'quest', name: 'Quest complete', desc: 'Finish a daily quest.' },
+  { id: 'test_done', name: 'Test run', desc: 'Finish a practice test.' },
+  { id: 'test_80', name: 'Test ready', desc: 'Score 80% or more on a practice test.' },
+  { id: 'xp1000', name: 'Four digits', desc: 'Earn 1000 XP.' },
+];
+
+function levelOf(xp) { let i = 0; while (i + 1 < LEVELS.length && xp >= LEVELS[i + 1][0]) i++; return i; }
+function levelInfo(xp) {
+  const i = levelOf(xp), lo = LEVELS[i][0], hi = LEVELS[i + 1] ? LEVELS[i + 1][0] : lo + 1000;
+  return { n: i + 1, title: LEVELS[i][1], lo, hi, pct: Math.min(100, Math.round(100 * (xp - lo) / (hi - lo))) };
+}
+function addXP(n) {
+  const before = levelOf(S.xp);
+  S.xp += n; P.session.xp += n;
+  const after = levelOf(S.xp);
+  if (after > before) {
+    const li = levelInfo(S.xp);
+    toast(`Level up: ${li.n}`, `You're now a ${li.title}.`, 'warning');
+    confetti();
+  }
+  if (S.xp >= 1000) unlock('xp1000');
+  renderNav();
+}
+function unlock(id) {
+  if (S.ach[id]) return;
+  const a = ACH.find(x => x.id === id); if (!a) return;
+  S.ach[id] = todayStr();
+  toast(`Achievement: ${a.name}`, a.desc, 'info');
+}
+function dayLog() { return (S.daily[todayStr()] ||= { correct: 0, total: 0, by: {}, quest: false }); }
+
+// Saves a wrong answer to the missed list (newest first, capped at MISSED_MAX).
+// given is plain text typed by the user; prompt and correct are app-generated HTML.
+function logMiss(p, given, msg, source) {
+  S.missed.unshift({ t: Date.now(), date: todayStr(), skill: p.skill, gi: p.gi, prompt: p.prompt,
+    given: given || '(no answer)', correct: answerText(p), msg: msg || '', source });
+  if (S.missed.length > MISSED_MAX) S.missed.length = MISSED_MAX;
+}
+
+// Records a practice answer. Returns XP earned.
+function record(p, ok, msg = null) {
+  const st = sk(p.skill), hints = p.hintsUsed;
+  st.seen++; st.hist.push(ok); if (st.hist.length > 20) st.hist.shift();
+  st.hints += hints; S.hintsTotal += hints; S.answered++;
+  const d = dayLog(); d.total++;
+  P.session.total++;
+  let xp = 0;
+  if (ok) {
+    st.correct++; d.correct++; d.by[p.skill] = (d.by[p.skill] || 0) + 1; P.session.correct++;
+    S.streak++; S.best = Math.max(S.best, S.streak);
+    const base = p.xp || 20, bonus = Math.min(S.streak - 1, 5) * 2;
+    xp = Math.round(base * HINT_MULT[hints]) + bonus;
+    if (hints === 0) unlock('first_try');
+    if (S.streak >= 5) unlock('streak5');
+    if (S.streak >= 10) unlock('streak10');
+    if (S.streak >= 20) unlock('streak20');
+    if (S.lastWrong) unlock('comeback');
+    if (p.retry) { unlock('rematch'); toast('Rematch won', 'That one got you before. Not anymore.', 'success'); }
+    if (p.sig) { S.sigWins++; if (S.sigWins >= 5) unlock('sig_figs'); }
+    S.lastWrong = false;
+    if (hints <= 1) { st.qual++; st.runHints += hints; } else { st.qual = 0; st.runHints = 0; }
+    if (st.qual >= 5 && !st.mastered) {
+      st.mastered = true; xp += 50;
+      toast(`Skill mastered: ${SK[p.skill].name}`, '+50 XP bonus. 5 in a row.', 'success');
+      confetti();
+      unlock('first_master');
+      if (st.runHints === 0) unlock('clean_master');
+      checkGroupMastery();
+    }
+    addXP(xp);
+  } else {
+    S.streak = 0; S.lastWrong = true; st.qual = 0; st.runHints = 0;
+    queueRetry(p);
+    logMiss(p, p.given, msg, 'practice');
+  }
+  checkQuest();
+  save(); renderNav();
+  return xp;
+}
+function checkGroupMastery() {
+  const circ = SKILLS.filter(s => s.section === 'circ'), grav = SKILLS.filter(s => s.section === 'grav');
+  if (circ.length === 7 && circ.every(s => sk(s.id).mastered)) unlock('circ_master');
+  if (grav.length === 2 && grav.every(s => sk(s.id).mastered)) unlock('grav_master');
+  if (SKILLS.length === 9 && SKILLS.every(s => sk(s.id).mastered)) unlock('all_master');
+}
+
+function toast(title, body = '', kind = 'primary') {
+  const el = document.createElement('div');
+  el.className = `toast align-items-center border-0 text-bg-${kind}`;
+  el.setAttribute('role', 'status');
+  el.innerHTML = `<div class="d-flex"><div class="toast-body"><strong>${title}</strong>${body ? `<div class="small">${body}</div>` : ''}</div><button type="button" class="btn-close ${kind === 'warning' || kind === 'info' ? '' : 'btn-close-white'} me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button></div>`;
+  $('#toasts').append(el);
+  if (window.bootstrap) {
+    const t = new bootstrap.Toast(el, { delay: 2800 });
+    el.addEventListener('hidden.bs.toast', () => el.remove());
+    t.show();
+  } else { el.classList.add('show'); setTimeout(() => el.remove(), 2800); }
+}
+function confetti() {
+  if (reduceMotion()) return;
+  const c = $('#confetti'), ctx = c.getContext('2d');
+  c.width = innerWidth; c.height = innerHeight;
+  const cols = ['#6ea8fe', '#ffda6a', '#75b798', '#ea868f', '#c29ffa'];
+  const ps = Array.from({ length: 150 }, () => ({
+    x: innerWidth / 2 + (Math.random() - 0.5) * 300, y: innerHeight * 0.3,
+    vx: (Math.random() - 0.5) * 16, vy: -Math.random() * 13 - 4, s: 5 + Math.random() * 6,
+    c: pick(cols), r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.4,
+  }));
+  const t0 = performance.now(); let last = t0;
+  (function frame(t) {
+    const dt = Math.min(32, t - last) / 16; last = t;
+    ctx.clearRect(0, 0, c.width, c.height);
+    for (const p of ps) {
+      p.vy += 0.35 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.vr * dt;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.c; ctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); ctx.restore();
+    }
+    if (t - t0 < 2400) requestAnimationFrame(frame); else ctx.clearRect(0, 0, c.width, c.height);
+  })(t0);
+}
+
+/* =====================================================================
+   10. Rendering and views
+   ===================================================================== */
+let curView = 'home';
+function show(view) {
+  curView = view;
+  document.querySelectorAll('.view').forEach(v => { v.hidden = v.id !== 'view-' + view; });
+  document.querySelectorAll('.nav-link[data-go]').forEach(a => a.classList.toggle('active', a.dataset.go === view));
+  if (view === 'home') renderHome();
+  if (view === 'formulas') renderFormulas();
+  if (view === 'test') renderTest();
+  if (view === 'missed') renderMissed();
+  if (view === 'practice') { if (!P.cur) nextProblem(); else renderProblem(); }
+  window.scrollTo(0, 0);
+}
+function startPractice(focus, label, again = null) {
+  P.focus = focus; P.label = label || 'Mixed practice'; P.cur = null;
+  P.again = again; P.againTotal = again ? again.length : 0;
+  show('practice');
+}
+function refreshAll() { renderNav(); syncCoach(); if (curView === 'home') renderHome(); if (curView === 'missed') renderMissed(); }
+
+function renderNav() {
+  const li = levelInfo(S.xp);
+  $('#nav-level').textContent = `Lv ${li.n} ${li.title}`;
+  $('#nav-xp').textContent = `${S.xp} XP`;
+  $('#nav-xpbar').style.width = li.pct + '%';
+  ['#nav-streak', '#nav-streak-m'].forEach((sel, i) => {
+    $(sel).textContent = `Streak ${S.streak}`;
+    $(sel).className = 'badge rounded-pill border ' + (S.streak >= 5 ? 'text-bg-warning' : 'text-bg-dark') + (i ? ' d-lg-none ms-auto me-2' : ' d-none d-lg-inline');
+  });
+  $('#nav-missed').hidden = !S.missed.length;
+  $('#nav-missed').textContent = S.missed.length;
+}
+function syncCoach() { document.querySelectorAll('.coach-toggle').forEach(t => { t.checked = !!S.coach; }); }
+function setCoach(on) {
+  S.coach = on; save(); syncCoach();
+  if (curView === 'practice') renderCoach();
+  toast(on ? 'Coach mode on' : 'Coach mode off', on ? 'Hints are available. Each one lowers the XP for that problem.' : 'Solo mode. Full XP.', 'secondary');
+}
+
+function skillCard(s) {
+  const st = sk(s.id), prog = st.mastered ? 100 : Math.min(st.qual, 5) * 20;
+  const acc = st.seen ? Math.round(100 * st.correct / st.seen) : null;
+  return `<div class="col-12 col-sm-6 col-lg-4"><div class="card skill-card ${st.mastered ? 'mastered' : ''}" tabindex="0" role="button" data-skill="${s.id}" aria-label="Practice ${esc(s.name)}">
+    <div class="card-body">
+      <div class="d-flex justify-content-between align-items-start mb-1">
+        <h3 class="h6 mb-0">${s.name}</h3>
+        ${st.mastered ? '<span class="badge text-bg-success">Mastered</span>' : `<span class="small text-body-secondary">${Math.min(st.qual, 5)}/5</span>`}
+      </div>
+      <p class="small text-body-secondary mb-2">${s.blurb}</p>
+      <div class="progress mb-2" style="height:8px" role="progressbar" aria-label="Mastery progress" aria-valuenow="${prog}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar ${st.mastered ? 'bg-success' : ''}" style="width:${prog}%"></div></div>
+      <div class="small text-body-secondary">${acc === null ? 'Not started' : `${st.correct}/${st.seen} correct (${acc}%)`}</div>
+    </div></div></div>`;
+}
+function renderHome() {
+  const li = levelInfo(S.xp);
+  const circ = SKILLS.filter(s => s.section === 'circ'), grav = SKILLS.filter(s => s.section === 'grav');
+  const mastered = SKILLS.filter(s => sk(s.id).mastered).length;
+  $('#view-home').innerHTML = `
+    <div class="row g-4 mb-4">
+      <div class="col-12 col-lg-5"><div class="card h-100"><div class="card-body">
+        <div class="text-body-secondary small">Level ${li.n}</div>
+        <h1 class="h3 mb-2">${li.title}</h1>
+        <div class="progress mb-1" style="height:10px" role="progressbar" aria-label="Level progress"><div class="progress-bar bg-warning" style="width:${li.pct}%"></div></div>
+        <div class="small text-body-secondary mb-3">${S.xp} XP. ${LEVELS[li.n] ? `${li.hi - S.xp} XP to level ${li.n + 1}.` : 'Max level.'}</div>
+        <div class="d-flex gap-4 mb-3 small">
+          <div><div class="fs-4 fw-bold">${S.streak}</div>streak</div>
+          <div><div class="fs-4 fw-bold">${S.best}</div>best streak</div>
+          <div><div class="fs-4 fw-bold">${mastered}/${SKILLS.length}</div>mastered</div>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <button class="btn btn-primary btn-lg" id="h-mixed">Mixed practice</button>
+          ${weakest(1).length ? '<button class="btn btn-outline-warning btn-lg" id="h-weak">Fix weak spots</button>' : ''}
+        </div>
+      </div></div></div>
+      <div class="col-12 col-lg-7" id="quest-panel"></div>
+    </div>
+    <h2 class="h5 mb-3">Circular motion <span class="badge text-bg-secondary align-middle ms-1">No calculator</span></h2>
+    <div class="row g-3 mb-4">${circ.map(skillCard).join('')}</div>
+    ${grav.length ? `<h2 class="h5 mb-3">Orbits and gravity <span class="badge text-bg-info align-middle ms-1">Calculator ok</span></h2>
+    <div class="row g-3 mb-4">${grav.map(skillCard).join('')}</div>` : ''}
+    <h2 class="h5 mb-3">Achievements <span class="text-body-secondary small">${Object.keys(S.ach).length}/${ACH.length}</span></h2>
+    <div class="row g-3">${ACH.map(a => `<div class="col-12 col-sm-6 col-lg-3"><div class="d-flex gap-2 align-items-center ach ${S.ach[a.id] ? 'on' : ''}" title="${esc(a.desc)}">
+      <span class="ach-dot">${S.ach[a.id] ? '✓' : '?'}</span><div><div class="small fw-semibold">${a.name}</div><div class="small text-body-secondary">${a.desc}</div></div></div></div>`).join('')}</div>`;
+  renderQuestPanel();
+  $('#h-mixed').onclick = () => startPractice(null, 'Mixed practice');
+  if ($('#h-weak')) $('#h-weak').onclick = () => startPractice(weakest(3), 'Weak spots');
+  document.querySelectorAll('.skill-card').forEach(c => {
+    const go = () => startPractice([c.dataset.skill], SK[c.dataset.skill].name);
+    c.onclick = go;
+    c.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } };
+  });
+}
+/* =====================================================================
+   8. Daily quests (7-day plan)
+   ===================================================================== */
+const PLAN = [
+  { title: 'Which way does it point?', focus: ['dir', 'acc'], goal: 10, tip: 'Net force and acceleration always point to the center. Velocity is tangent.' },
+  { title: 'Speed, period, and rpm', focus: ['per', 'ratio'], goal: 10, tip: 'rpm ÷ 60 = Hz. One lap is 2πr. Watch radius vs diameter.' },
+  { title: 'Hills, valleys, and friction', focus: ['hill', 'fric'], goal: 10, tip: 'Hill: N = mg − mv²/r. Valley: N = mg + mv²/r. km/h ÷ 3.6 = m/s.' },
+  { title: 'Loops and Ferris wheels', focus: ['vert', 'hill', 'acc'], goal: 12, tip: 'Top of a loop: T + mg = mv²/r. Bottom: T − mg = mv²/r.' },
+  { title: 'Kepler and gravity', focus: ['kep', 'grav'], goal: 12, tip: 'T² ∝ r³. Double the distance and gravity drops to 1/4.' },
+  { title: 'Practice test and fixes', focus: 'weak', goal: 8, test: true, tip: 'Take the test like it\'s real. Then drill whatever it flags.' },
+  { title: 'Final test and formula review', focus: 'weak', goal: 8, test: true, formulas: true, tip: 'One more test, then run through the formula cards. Sleep well tonight.' },
+];
+let questView = null;
+function currentDay() {
+  const d = Math.round((new Date(todayStr()) - new Date(S.start)) / 864e5);
+  return Math.min(7, Math.max(1, d + 1));
+}
+function planFocus(pl) {
+  if (pl.focus === 'weak') { const w = weakest(3); return w.length ? w : SKILLS.map(s => s.id); }
+  return pl.focus;
+}
+function questStatus(pl) {
+  const d = dayLog(), focus = planFocus(pl);
+  const count = pl.focus === 'weak' ? d.correct : focus.reduce((a, id) => a + (d.by[id] || 0), 0);
+  const tasks = [{ label: `Get ${pl.goal} correct in ${pl.focus === 'weak' ? 'any skill' : 'the focus skills'}`, cur: Math.min(count, pl.goal), goal: pl.goal, done: count >= pl.goal }];
+  if (pl.test) tasks.push({ label: 'Finish a practice test', done: !!d.test });
+  if (pl.formulas) tasks.push({ label: 'Review the formula cards', done: !!d.formulas });
+  return { tasks, done: tasks.every(t => t.done) };
+}
+function checkQuest() {
+  const day = currentDay();
+  if (S.quests[day]) return;
+  if (questStatus(PLAN[day - 1]).done) {
+    S.quests[day] = todayStr(); dayLog().quest = true;
+    toast(`Day ${day} quest complete`, '+50 XP. Nice work today.', 'success');
+    unlock('quest'); addXP(50);
+  }
+}
+function renderQuestPanel() {
+  const today = currentDay(), sel = questView || today, pl = PLAN[sel - 1], isToday = sel === today, st = questStatus(pl);
+  const focus = planFocus(pl);
+  $('#quest-panel').innerHTML = `<div class="card h-100">
+    <div class="card-header d-flex flex-wrap align-items-center gap-1"><span class="fw-semibold">7-day plan</span><span class="ms-2 small text-body-secondary">Today is day ${today} of 7</span>
+      <button class="btn btn-link btn-sm ms-auto p-0" id="q-restart">Restart plan from today</button></div>
+    <div class="card-body">
+      <div class="d-flex flex-wrap gap-2 mb-3" role="tablist">${PLAN.map((_, i) => {
+        const n = i + 1, done = !!S.quests[n];
+        return `<button class="btn btn-sm day-pill ${n === sel ? 'btn-primary' : (done ? 'btn-outline-success' : 'btn-outline-secondary')}" data-day="${n}" role="tab" aria-selected="${n === sel}">${done ? '✓ ' : ''}Day ${n}${n === today ? '*' : ''}</button>`;
+      }).join('')}</div>
+      <h3 class="h5 mb-1">Day ${sel}: ${pl.title}</h3>
+      <div class="mb-2">${pl.focus === 'weak' ? '<span class="badge text-bg-warning me-1">Your weakest skills</span>' : ''}${focus.map(id => `<span class="badge text-bg-dark border me-1">${SK[id].name}</span>`).join('')}</div>
+      <p class="small text-body-secondary mb-2">${pl.tip}</p>
+      ${isToday ? `<ul class="list-unstyled mb-3">${st.tasks.map(t => `<li class="mb-1">${t.done ? '<span class="text-success">✓</span>' : '<span class="text-body-secondary">○</span>'} ${t.label}${t.goal ? ` <span class="small text-body-secondary">(${t.cur}/${t.goal})</span>` : ''}</li>`).join('')}</ul>
+        ${S.quests[sel] ? '<div class="small text-success mb-2">Quest complete. +50 XP earned.</div>' : '<div class="small text-body-secondary mb-2">Finish every task for +50 XP.</div>'}`
+        : `<p class="small mb-3">${sel < today ? (S.quests[sel] ? 'Completed.' : 'Missed it? You can still practice these.') : `Progress counts on day ${sel}. You can practice it early.`}</p>`}
+      <div class="d-flex flex-wrap gap-2">
+        <button class="btn btn-success" id="q-start">Practice ${pl.focus === 'weak' ? 'weak spots' : 'focus skills'}</button>
+        ${pl.test ? '<button class="btn btn-outline-light" id="q-test">Take the practice test</button>' : ''}
+        ${pl.formulas ? '<button class="btn btn-outline-light" id="q-form">Formula cards</button>' : ''}
+      </div>
+    </div></div>`;
+  document.querySelectorAll('.day-pill').forEach(b => { b.onclick = () => { questView = +b.dataset.day; renderQuestPanel(); }; });
+  $('#q-start').onclick = () => startPractice(planFocus(pl), `Day ${sel} quest`);
+  $('#q-test')?.addEventListener('click', () => show('test'));
+  $('#q-form')?.addEventListener('click', () => show('formulas'));
+  $('#q-restart').onclick = () => { S.start = todayStr(); questView = null; save(); renderQuestPanel(); toast('Plan restarted', 'Today is day 1.', 'secondary'); };
+}
+
+/* =====================================================================
+   9. Practice test
+   ===================================================================== */
+const TEST = { on: false, qs: [], i: 0, res: [], t0: 0, limit: 30 * 60 * 1000, timer: null, last: null, pick: null };
+const mmss = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+function buildTest() {
+  const circ = SKILLS.filter(s => s.section === 'circ').map(s => s.id), picks = [...circ];
+  while (picks.length < 12) picks.push(pickSkill(circ));
+  const grav = ['kep', 'kep', 'kep', 'kep', 'grav', 'grav', 'grav', 'grav'];
+  return [...shuffle(picks).map(id => makeProblem(id)), ...shuffle(grav).map(id => makeProblem(id))];
+}
+function startTest() {
+  Object.assign(TEST, { qs: buildTest(), i: 0, res: [], t0: Date.now(), on: true, pick: null });
+  clearInterval(TEST.timer); TEST.timer = setInterval(tick, 1000);
+  renderTest();
+}
+function tick() {
+  const left = TEST.limit - (Date.now() - TEST.t0);
+  if (left <= 0) { finishTest(true); return; }
+  const el = $('#t-timer');
+  if (el) { el.textContent = mmss(left); el.classList.toggle('text-warning', left < 5 * 60 * 1000); }
+}
+function renderTest() {
+  if (TEST.on) renderTestQ(); else if (TEST.last) renderTestResults(); else renderTestIntro();
+}
+function renderTestIntro() {
+  const past = S.tests.slice(-5).reverse();
+  $('#view-test').innerHTML = `<div class="row justify-content-center"><div class="col-12 col-lg-8"><div class="card"><div class="card-body p-4">
+    <h1 class="h3">Practice test</h1>
+    <p>20 questions, 30 minutes. Treat it like the real thing.</p>
+    <ul>
+      <li>Questions 1 to 12: circular motion. <strong>No calculator.</strong></li>
+      <li>Questions 13 to 20: Kepler and gravitation. Calculator ok, constants on screen.</li>
+      <li>No hints and no feedback until the end. You get a score and your weakest skills.</li>
+    </ul>
+    <button class="btn btn-primary btn-lg" id="t-start">Start the test</button>
+    ${past.length ? `<h2 class="h6 mt-4">Recent scores</h2><ul class="list-unstyled small mb-0">${past.map(t => `<li>${t.date}: ${t.score}/${t.total} (${Math.round(100 * t.score / t.total)}%) in ${mmss(t.ms)}</li>`).join('')}</ul>` : ''}
+  </div></div></div></div>`;
+  $('#t-start').onclick = startTest;
+  $('#t-start').focus();
+}
+function renderTestQ() {
+  const p = TEST.qs[TEST.i], s = SK[p.skill], n = TEST.qs.length, grav = s.section === 'grav';
+  TEST.pick = null;
+  const inl = diagramInline(p.svg);
+  $('#view-test').innerHTML = `<div class="row g-4"><div class="col-12 col-lg-8"><div class="card">
+    <div class="card-header d-flex flex-wrap align-items-center gap-2">
+      <span class="fw-semibold">Question ${TEST.i + 1} of ${n}</span>
+      <span class="badge ${grav ? 'text-bg-info' : 'text-bg-secondary'}">${grav ? 'Calculator ok' : 'No calculator'}</span>
+      <span class="ms-auto">Time left <span id="t-timer" class="fw-bold font-monospace">${mmss(TEST.limit - (Date.now() - TEST.t0))}</span></span>
+    </div>
+    <div class="progress rounded-0" style="height:4px"><div class="progress-bar" style="width:${100 * TEST.i / n}%"></div></div>
+    <div class="card-body"><div class="row g-4">
+      <div class="${inl ? 'col-12' : 'col-12 col-md-7'}"><div id="t-prompt" class="mb-4" style="font-size:1.2rem;line-height:1.55">${p.prompt}</div>
+        ${inl ? `<div class="mb-4">${inlineSvg(p.svg)}</div>` : ''}
+        <div id="t-answer"></div><div id="t-msg" class="mt-2 text-warning"></div></div>
+      ${inl ? '' : `<div class="col-12 col-md-5">${p.svg || ''}</div>`}
+    </div></div>
+    <div class="card-footer d-flex flex-wrap gap-2">
+      <button class="btn btn-primary btn-lg" id="t-next">${TEST.i + 1 === n ? 'Submit and finish' : 'Submit and next'} <kbd class="d-none d-md-inline">Enter</kbd></button>
+      <button class="btn btn-outline-secondary" id="t-skip">Skip</button>
+      <button class="btn btn-outline-danger ms-auto" id="t-end">End test now</button>
+    </div></div></div>
+    <div class="col-12 col-lg-4 d-flex flex-column gap-4">
+      ${grav ? `<div class="card const-box"><div class="card-header fw-semibold">Constants</div><div class="card-body small">
+        <div><code>G = 6.67 × 10<sup>-11</sup> N·m²/kg²</code></div><div><code>M<sub>E</sub> = 5.98 × 10<sup>24</sup> kg</code></div><div><code>r<sub>E</sub> = 6.38 × 10<sup>6</sup> m</code></div></div></div>` : ''}
+      <div class="card"><div class="card-body small">
+        <div class="fw-semibold mb-1">${grav ? 'Section 2: orbits and gravity' : 'Section 1: circular motion'}</div>
+        <div class="text-body-secondary">${grav ? 'Calculator allowed. 3 sig figs where asked.' : 'No calculator. Use g = 10 and π² ≈ 10. You can type answers like 4pi.'}</div>
+        <div class="mt-2">${TEST.res.length} answered so far.</div>
+      </div></div>
+    </div></div>`;
+  const a = $('#t-answer');
+  if (p.type === 'num') {
+    a.innerHTML = `<div class="input-group input-group-lg answer-group">
+      <input id="t-ans" class="form-control" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Answer" aria-label="Your answer">
+      ${p.units ? `<select id="t-unit" class="form-select" aria-label="Unit"><option value="" selected disabled>unit</option>${p.units.map(u => `<option>${u}</option>`).join('')}</select>` : ''}</div>`;
+    if (!narrow()) setTimeout(() => $('#t-ans')?.focus(), 0);
+  } else {
+    a.innerHTML = `<div class="d-grid gap-2">${p.choices.map((c, i) => `<button class="btn btn-outline-light btn-lg choice t-choice" data-i="${i}" aria-pressed="false"><kbd>${i + 1}</kbd>${c}</button>`).join('')}</div>`;
+    a.querySelectorAll('.t-choice').forEach(b => { b.onclick = () => testPick(+b.dataset.i); });
+  }
+  $('#t-next').onclick = () => testSubmit(false);
+  $('#t-skip').onclick = () => testSubmit(true);
+  $('#t-end').onclick = () => {
+    const b = $('#t-end');
+    if (b.dataset.armed) finishTest(false);
+    else { b.dataset.armed = '1'; b.textContent = 'Click again to end'; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = 'End test now'; } }, 3000); }
+  };
+}
+function testPick(i) {
+  const p = TEST.qs[TEST.i]; if (!p || p.type !== 'mc' || i < 0 || i >= p.choices.length) return;
+  TEST.pick = i;
+  document.querySelectorAll('.t-choice').forEach((b, j) => { b.className = `btn ${j === i ? 'btn-primary' : 'btn-outline-light'} btn-lg choice t-choice`; b.setAttribute('aria-pressed', j === i); });
+  $('#t-next').focus();
+}
+function testSubmit(skip) {
+  if (!TEST.on) return;
+  const p = TEST.qs[TEST.i];
+  let r;
+  if (skip) r = { ok: false, given: '(skipped)', raw: '(skipped)' };
+  else if (p.type === 'num') {
+    const raw = $('#t-ans').value, unit = $('#t-unit')?.value || '';
+    const g2 = gradeNum(p, raw, unit);
+    if (g2.invalid) { $('#t-msg').textContent = g2.invalid + ' Or press Skip.'; (g2.focusUnit ? $('#t-unit') : $('#t-ans')).focus(); return; }
+    r = { ok: g2.ok, msg: g2.msg, given: `${esc(raw)} ${unit}`, raw: `${raw.trim()} ${unit}`.trim() };
+  } else {
+    if (TEST.pick === null) { $('#t-msg').textContent = 'Pick a choice (1 to ' + p.choices.length + '), or press Skip.'; return; }
+    r = { ok: TEST.pick === p.answer, msg: p.choiceTraps?.[TEST.pick] || null, given: p.choices[TEST.pick], raw: p.choices[TEST.pick] };
+  }
+  TEST.res.push(Object.assign(r, { p }));
+  TEST.i++;
+  if (TEST.i >= TEST.qs.length) finishTest(false); else renderTestQ();
+}
+function finishTest(timeout) {
+  if (!TEST.on) return;
+  clearInterval(TEST.timer); TEST.on = false;
+  while (TEST.res.length < TEST.qs.length) TEST.res.push({ p: TEST.qs[TEST.res.length], ok: false, given: timeout ? '(out of time)' : '(not answered)' });
+  const ms = Math.min(TEST.limit, Date.now() - TEST.t0), score = TEST.res.filter(r => r.ok).length, total = TEST.res.length;
+  for (const r of TEST.res) {
+    const st = sk(r.p.skill); st.seen++; st.hist.push(r.ok); if (st.hist.length > 20) st.hist.shift();
+    if (r.ok) st.correct++; else { queueRetry(r.p); logMiss(r.p, r.raw || r.given, r.msg, 'test'); }
+  }
+  S.tests.push({ date: todayStr(), score, total, ms });
+  dayLog().test = true;
+  const pct = Math.round(100 * score / total);
+  TEST.last = { res: TEST.res, score, total, ms, timeout, pct };
+  unlock('test_done'); if (pct >= 80) unlock('test_80');
+  addXP(score * 10 + (pct >= 80 ? 50 : 0));
+  if (pct >= 80) confetti();
+  toast(timeout ? 'Time\'s up' : 'Test finished', `${score}/${total} (${pct}%). +${score * 10 + (pct >= 80 ? 50 : 0)} XP.`, pct >= 80 ? 'success' : 'primary');
+  checkQuest(); save();
+  if (curView === 'test') renderTestResults();
+}
+function renderTestResults() {
+  const L = TEST.last, by = {};
+  L.res.forEach(r => { const b = (by[r.p.skill] ||= { c: 0, n: 0 }); b.n++; if (r.ok) b.c++; });
+  const rows = Object.entries(by).sort((a, b) => a[1].c / a[1].n - b[1].c / b[1].n);
+  const weak = rows.filter(([, b]) => b.c < b.n).slice(0, 3).map(([id]) => id);
+  const misses = L.res.filter(r => !r.ok);
+  const verdict = L.pct >= 90 ? 'Test ready. Keep it warm.' : L.pct >= 80 ? 'Solid. Clean up the misses below.' : L.pct >= 60 ? 'Getting there. Drill the weak skills, then retest.' : 'Good baseline. The weak skills below are where the points are.';
+  $('#view-test').innerHTML = `<div class="row g-4">
+    <div class="col-12 col-lg-4"><div class="card"><div class="card-body text-center p-4">
+      <div class="text-body-secondary">Score</div>
+      <div class="display-4 fw-bold">${L.score}/${L.total}</div>
+      <div class="fs-4 mb-2">${L.pct}%</div>
+      <div class="small text-body-secondary mb-3">${L.timeout ? 'Ran out of time.' : `Time used: ${mmss(L.ms)}`}</div>
+      <p>${verdict}</p>
+      <div class="d-grid gap-2">
+        ${weak.length ? '<button class="btn btn-warning" id="t-weak">Practice my weakest skills</button>' : ''}
+        <button class="btn btn-outline-light" id="t-again">Take another test</button>
+        <button class="btn btn-outline-secondary" id="t-home">Home</button>
+      </div></div></div></div>
+    <div class="col-12 col-lg-8">
+      <div class="card mb-4"><div class="card-header fw-semibold">Weakest skills</div><div class="card-body">
+        ${weak.length ? `<ol class="mb-0">${weak.map(id => `<li><strong>${SK[id].name}</strong>: ${by[id].c}/${by[id].n} correct</li>`).join('')}</ol>` : '<p class="mb-0">No misses. Nothing weak this time.</p>'}
+      </div></div>
+      <div class="card mb-4"><div class="card-header fw-semibold">By skill</div><div class="card-body p-0">
+        <div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th class="ps-3">Skill</th><th>Correct</th><th style="width:40%"></th></tr></thead><tbody>
+        ${rows.map(([id, b]) => `<tr><td class="ps-3">${SK[id].name}</td><td>${b.c}/${b.n}</td><td class="pe-3"><div class="progress mt-1" style="height:8px"><div class="progress-bar ${b.c === b.n ? 'bg-success' : b.c === 0 ? 'bg-danger' : 'bg-warning'}" style="width:${100 * b.c / b.n}%"></div></div></td></tr>`).join('')}
+        </tbody></table></div></div></div>
+      ${misses.length ? `<div class="card"><div class="card-header fw-semibold">Review your misses (${misses.length})</div><div class="card-body">
+        ${misses.map(r => `<div class="mb-3 pb-3 border-bottom border-secondary-subtle">
+          <div class="small text-body-secondary mb-1">${SK[r.p.skill].name}</div>
+          <div class="mb-1">${r.p.prompt}</div>
+          <div class="small">Your answer: <span class="text-danger">${r.given}</span>. Correct: <span class="text-success fw-semibold">${answerText(r.p)}</span></div>
+          ${r.msg ? `<div class="small mt-1">${r.msg}</div>` : ''}
+          <details class="small mt-1"><summary>Worked solution</summary><div class="worked mt-1">${r.p.hints[2]}</div></details>
+        </div>`).join('')}</div></div>` : ''}
+    </div></div>`;
+  $('#t-weak')?.addEventListener('click', () => startPractice(weak, 'Test follow-up'));
+  $('#t-again').onclick = startTest;
+  $('#t-home').onclick = () => { TEST.last = null; show('home'); };
+}
+
+/* ---------- Missed problems ---------- */
+let missFilter = 'all';
+// Prompts and answers are app-generated HTML, but they can arrive via an imported file,
+// so only a few formatting tags survive rendering.
+const safeHTML = s => esc(s).replace(/&lt;(\/?)(strong|sup|sub|em|b|br)&gt;/g, '<$1$2>');
+function missedList() { return missFilter === 'all' ? S.missed : S.missed.filter(m => m.skill === missFilter); }
+function renderMissed() {
+  const list = missedList(), skillsIn = [...new Set(S.missed.map(m => m.skill))].filter(id => SK[id]);
+  if (missFilter !== 'all' && !skillsIn.includes(missFilter)) { missFilter = 'all'; return renderMissed(); }
+  const fmtTime = t => new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  $('#view-missed').innerHTML = `
+    <div class="print-only mb-3"><h1 class="h4 mb-0">Orbit lab: missed problems</h1><div class="small">Printed ${new Date().toLocaleDateString()}. ${list.length} problem${list.length === 1 ? '' : 's'}${missFilter === 'all' ? '' : `, ${SK[missFilter].name} only`}.</div></div>
+    <div class="d-flex flex-wrap align-items-center gap-2 gap-sm-3 mb-2 no-print">
+      <h1 class="h3 mb-0">Missed problems</h1>
+      <span class="text-body-secondary">${S.missed.length} saved (keeps the latest ${MISSED_MAX})</span>
+    </div>
+    <p class="text-body-secondary no-print">Every wrong answer lands here. Redo them with fresh numbers until they stop showing up.</p>
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-4 no-print">
+      <select class="form-select w-auto mw-100" id="miss-filter" aria-label="Filter by skill">
+        <option value="all">All skills (${S.missed.length})</option>
+        ${skillsIn.map(id => `<option value="${id}" ${id === missFilter ? 'selected' : ''}>${SK[id].name} (${S.missed.filter(m => m.skill === id).length})</option>`).join('')}
+      </select>
+      <button class="btn btn-primary" id="miss-again" ${list.length ? '' : 'disabled'}>Practice these again (${list.length})</button>
+      <button class="btn btn-outline-light" id="miss-print" ${list.length ? '' : 'disabled'}>Print</button>
+      <button class="btn btn-outline-danger ms-auto" id="miss-clear" ${S.missed.length ? '' : 'disabled'}>Clear list</button>
+    </div>
+    ${list.length ? list.map((m, i) => `<div class="card miss-item mb-3"><div class="card-body">
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-2 small">
+        <span class="text-body-secondary">${i + 1}.</span>
+        <span class="badge text-bg-primary">${SK[m.skill] ? SK[m.skill].name : esc(m.skill)}</span>
+        ${m.source === 'test' ? '<span class="badge text-bg-secondary">Practice test</span>' : ''}
+        <span class="ms-auto text-body-secondary">${fmtTime(m.t)}</span>
+      </div>
+      <div class="mb-2">${safeHTML(m.prompt)}</div>
+      <div class="small d-flex"><span class="k">Your answer</span><span class="text-danger">${esc(m.given)}</span></div>
+      <div class="small d-flex"><span class="k">Correct answer</span><span class="text-success fw-semibold">${safeHTML(m.correct)}</span></div>
+      ${m.msg ? `<div class="small d-flex"><span class="k">Likely mistake</span><span>${safeHTML(m.msg)}</span></div>` : ''}
+    </div></div>`).join('') : `<div class="card"><div class="card-body text-body-secondary">${S.missed.length ? 'No misses for this skill.' : 'Nothing here yet. Wrong answers show up here so you can redo them.'}</div></div>`}`;
+  $('#miss-filter').onchange = e => { missFilter = e.target.value; renderMissed(); };
+  $('#miss-again').onclick = () => {
+    const l = missedList(); if (!l.length) return;
+    startPractice([...new Set(l.map(m => m.skill))].filter(id => SK[id]), 'Missed problems', shuffle(l.filter(m => SK[m.skill]).map(m => ({ skill: m.skill, gi: m.gi }))));
+  };
+  $('#miss-print').onclick = () => window.print();
+  $('#miss-clear').onclick = () => {
+    const b = $('#miss-clear');
+    if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Click again to clear'; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = 'Clear list'; } }, 3000); return; }
+    S.missed = []; missFilter = 'all'; save(); renderNav(); renderMissed(); toast('Missed list cleared', '', 'secondary');
+  };
+}
+
+/* ---------- Formula cards and decision tree ---------- */
+const FORMULAS = [
+  { f: 'a = v²/r', name: 'Centripetal acceleration', use: 'Anything moving in a circle at constant speed. Points to the center. F = ma = mv²/r.', units: 'a in m/s², v in m/s, r in m' },
+  { f: 'v = 2πr/T', name: 'Speed from period', use: 'You know the period, frequency, or rpm. T = 1/f = 60/rpm.', units: 'T in seconds' },
+  { f: 'F = Gm₁m₂/d²', name: 'Universal gravitation', use: 'Force between two masses. Double d and F drops to 1/4.', units: 'G = 6.67 × 10⁻¹¹ N·m²/kg²' },
+  { f: 'T² ∝ r³', name: 'Kepler\'s third law', use: 'Comparing two orbits around the same body: T₁²/T₂² = r₁³/r₂³.', units: 'Any units, as long as they match' },
+  { f: 'GM = 4π²r³/T²', name: 'Mass from an orbit', use: 'Find a planet\'s or star\'s mass from something orbiting it. Then v = √(GM/r).', units: 'r in m, T in s' },
+];
+let quizMode = false;
+function svgTree() {
+  const Q = [['Comparing two orbits', 'around the same body?'], ['Force between', 'two masses?'], ['Mass of a planet', 'or an orbit speed?'], ['Given a period,', 'frequency, or rpm?'], ['Hill, valley, loop,', 'or Ferris wheel?'], ['Flat curve held', 'by friction?']];
+  const A = [['Kepler\'s third law', 'T₁²/T₂² = r₁³/r₂³'], ['Newton\'s gravitation', 'F = Gm₁m₂/d²  (2× d gives F/4)'], ['GM = 4π²r³/T²   v = √(GM/r)', 'r = planet radius + altitude'],
+    ['T = 1/f = 60/rpm, then v = 2πr/T', 'then a = v²/r (or a = 4π²r/T²)'], ['Net force to center = mv²/r', 'Top: mg − N.   Bottom: N − mg.'], ['μmg = mv²/r, so μ = v²/(rg)', 'km/h ÷ 3.6 = m/s first']];
+  const [mo, defo] = marker(C.ok), [mn, defn] = marker(C.dim);
+  const dx = 200, hw = 165, hh = 46, gap = 112, top = 60, bx = 470, bw = 420, bh = 62, H = top + Q.length * gap + 50;
+  let s = svgOpen(900, H, 'Decision tree: which formula do I use?', defo + defn);
+  Q.forEach((q, i) => {
+    const cy = top + i * gap;
+    s += `<polygon points="${dx},${cy - hh} ${dx + hw},${cy} ${dx},${cy + hh} ${dx - hw},${cy}" fill="#1b2230" stroke="${C.v}" stroke-width="2"/>`;
+    s += txt(dx, cy - 3, q[0]) + txt(dx, cy + 16, q[1]);
+    s += line(dx + hw, cy, bx - 4, cy, C.ok, 2.5, mo) + txt((dx + hw + bx) / 2, cy - 8, 'yes', 'lbl', 'middle', C.ok);
+    s += `<rect x="${bx}" y="${cy - bh / 2}" width="${bw}" height="${bh}" rx="8" fill="#16241d" stroke="${C.ok}" stroke-width="1.5"/>`;
+    s += txt(bx + 16, cy - 5, A[i][0], 'lbl', 'start', '#ffda6a') + txt(bx + 16, cy + 17, A[i][1], 'dim', 'start');
+    const ny = cy + gap - (i === Q.length - 1 ? 32 : hh) - 4;
+    s += line(dx, cy + hh, dx, ny, C.dim, 2.5, mn) + txt(dx + 10, cy + hh + 24, 'no', 'lbl', 'start', C.dim);
+  });
+  const fy = top + Q.length * gap - 30;
+  s += `<rect x="${dx - 170}" y="${fy}" width="340" height="62" rx="8" fill="#1b2230" stroke="${C.dim}" stroke-width="1.5"/>`;
+  s += txt(dx, fy + 26, 'a = v²/r, pointing to the center', 'lbl', 'middle', '#ffda6a') + txt(dx, fy + 47, 'Net force and acceleration point in.', 'dim');
+  return s + '</svg>';
+}
+function renderFormulas() {
+  dayLog().formulas = true; checkQuest(); save();
+  $('#view-formulas').innerHTML = `
+    <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+      <h1 class="h3 mb-0">Formula cards</h1>
+      <div class="form-check form-switch mb-0"><input class="form-check-input" type="checkbox" role="switch" id="quiz-toggle" ${quizMode ? 'checked' : ''}><label class="form-check-label" for="quiz-toggle">Quiz me (hide formulas)</label></div>
+    </div>
+    <p class="text-body-secondary">The memorize set. In quiz mode, say the formula out loud, then click the card to check.</p>
+    <div class="row g-3 mb-4">${FORMULAS.map((c, i) => `<div class="col-12 col-md-6 col-lg-4"><div class="card h-100 fcard" tabindex="0" role="button" data-i="${i}" aria-label="${esc(c.name)}">
+      <div class="card-body">
+        <div class="small text-body-secondary">${c.name}</div>
+        <div class="formula my-2 fval" ${quizMode ? 'hidden' : ''}>${c.f}</div>
+        <div class="my-2 text-body-secondary fhide" ${quizMode ? '' : 'hidden'}>Click to reveal</div>
+        <div class="small">${c.use}</div>
+        <div class="small text-body-secondary mt-1">${c.units}</div>
+      </div></div></div>`).join('')}
+      <div class="col-12 col-md-6 col-lg-4"><div class="card h-100"><div class="card-body small">
+        <div class="text-body-secondary mb-2">Also handy</div>
+        <div>f = 1/T, rpm ÷ 60 = Hz</div><div>km/h ÷ 3.6 = m/s</div><div>Hill: N = mg − mv²/r</div><div>Valley: N = mg + mv²/r</div>
+        <div>Loop top: T = mv²/r − mg</div><div>Loop bottom: T = mv²/r + mg</div><div>Flat curve: μ = v²/(rg)</div><div>Orbit: v = √(GM/r), r = r<sub>E</sub> + h</div>
+        <div class="mt-2 text-body-secondary">g = 10 m/s². No calculator: π² ≈ 10.</div>
+      </div></div></div>
+    </div>
+    <h2 class="h4 mb-3">Which formula do I use?</h2>
+    ${narrow() ? '<p class="small text-body-secondary">Swipe sideways to see the whole chart.</p>' : ''}
+    <div class="card"><div class="card-body tree-wrap" style="overflow-x:auto">${svgTree().replace('class="dg"', 'class="dg" style="max-width:900px"')}</div></div>`;
+  $('#quiz-toggle').onchange = e => { quizMode = e.target.checked; renderFormulas(); };
+  document.querySelectorAll('.fcard').forEach(c => {
+    const flip = () => { if (!quizMode) return; c.querySelector('.fval').hidden = false; c.querySelector('.fhide').hidden = true; };
+    c.onclick = flip; c.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } };
+  });
+}
+
+function renderProblem() {
+  const p = P.cur, s = SK[p.skill];
+  $('#p-skill').textContent = s.name;
+  $('#p-retry').hidden = !p.retry;
+  $('#p-calc').textContent = p.calc ? 'Calculator ok' : 'No calculator';
+  $('#p-calc').className = 'badge ' + (p.calc ? 'text-bg-info' : 'text-bg-secondary');
+  $('#p-focus').textContent = P.label;
+  $('#p-prompt').innerHTML = p.prompt;
+  layoutDiagram();
+  $('#const-box').hidden = !(p.calc && s.section === 'grav');
+  const a = $('#p-answer');
+  if (p.type === 'num') {
+    a.innerHTML = `<label class="form-label small text-body-secondary" for="ans">Your answer${p.units ? ' and unit' : ''}</label>
+      <div class="input-group input-group-lg answer-group">
+        <input id="ans" class="form-control" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Answer">
+        ${p.units ? `<select id="unit" class="form-select" aria-label="Unit"><option value="" selected disabled>unit</option>${p.units.map(u => `<option>${u}</option>`).join('')}</select>` : ''}
+      </div>
+      <div class="form-text">You can type 3pi, 6.67e-11, or 5.98*10^24.<span class="d-none d-md-inline"> Tab to the unit, then type its first letter.</span></div>`;
+    if (!narrow()) setTimeout(() => $('#ans')?.focus(), 0);
+  } else {
+    a.innerHTML = `<div class="d-grid gap-2">${p.choices.map((c, i) => `<button class="btn btn-outline-light btn-lg choice" data-i="${i}"><kbd>${i + 1}</kbd>${c}</button>`).join('')}</div>`;
+    a.querySelectorAll('.choice').forEach(b => { b.onclick = () => submitAnswer(+b.dataset.i); });
+    setTimeout(() => $('#pcard').focus?.(), 0);
+  }
+  $('#p-feedback').innerHTML = '';
+  $('#btn-submit').innerHTML = 'Check <kbd class="d-none d-md-inline">Enter</kbd>';
+  $('#btn-submit').hidden = p.type !== 'num';
+  $('#btn-skip').hidden = false;
+  renderCoach(); renderSession();
+}
+function renderCoach() {
+  const box = $('#coach-box'), p = P.cur;
+  if (!p) { box.innerHTML = ''; return; }
+  if (!S.coach) {
+    box.innerHTML = `<p class="mb-2">Coach mode is off. Give it a shot on your own first.</p>
+      <p class="small text-body-secondary mb-0">Turn on coach mode (switch above the problem) for up to 3 hints. Each hint lowers the XP for this problem.</p>`;
+    return;
+  }
+  const used = p.hintsUsed, base = p.xp || 20;
+  let h = '';
+  for (let i = 0; i < used; i++) h += `<div class="hint-item"><div class="small text-body-secondary">Hint ${i + 1}: ${HINT_NAMES[i]}</div><div>${p.hints[i]}</div></div>`;
+  if (!p.done && used < 3) h += `<button class="btn btn-outline-info w-100" id="btn-hint"><kbd>H</kbd>Hint ${used + 1}: ${HINT_NAMES[used]}</button>`;
+  if (!p.done) h += `<div class="small text-body-secondary mt-2">Worth ${Math.round(base * HINT_MULT[used])} XP if you get it now.${used >= 2 ? ' More than 1 hint resets mastery progress.' : ''}</div>`;
+  box.innerHTML = h;
+  $('#btn-hint')?.addEventListener('click', useHint);
+}
+function renderSession() {
+  const st = sk(P.cur.skill), prog = st.mastered ? 100 : Math.min(st.qual, 5) * 20;
+  $('#session-box').innerHTML = `
+    <div class="d-flex justify-content-between small mb-1"><span>${SK[P.cur.skill].name}</span><span>${st.mastered ? 'Mastered' : `${Math.min(st.qual, 5)}/5 toward mastery`}</span></div>
+    <div class="progress mb-3" style="height:8px"><div class="progress-bar ${st.mastered ? 'bg-success' : ''}" style="width:${prog}%"></div></div>
+    <div class="d-flex gap-4 small">
+      <div><div class="fs-5 fw-bold">${P.session.correct}/${P.session.total}</div>correct</div>
+      <div><div class="fs-5 fw-bold">+${P.session.xp}</div>XP</div>
+      <div><div class="fs-5 fw-bold">${S.streak}</div>streak</div>
+    </div>`;
+}
+function useHint() {
+  const p = P.cur;
+  if (!p || p.done || !S.coach || p.hintsUsed >= 3) return;
+  p.hintsUsed++;
+  renderCoach();
+  $('#btn-hint')?.focus();
+}
+function submitAnswer(choice = null) {
+  const p = P.cur;
+  if (!p || p.done) return;
+  let res;
+  if (p.type === 'num') {
+    res = gradeNum(p, $('#ans').value, $('#unit')?.value || '');
+    if (res.invalid) {
+      $('#p-feedback').innerHTML = `<div class="text-warning">${res.invalid}</div>`;
+      const el = res.focusUnit ? $('#unit') : $('#ans');
+      el.focus(); el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
+      return;
+    }
+    p.given = `${$('#ans').value.trim()} ${$('#unit')?.value || ''}`.trim();
+    $('#ans').disabled = true; if ($('#unit')) $('#unit').disabled = true;
+  } else {
+    if (choice === null || choice < 0 || choice >= p.choices.length) return;
+    res = { ok: choice === p.answer, msg: p.choiceTraps?.[choice] || null };
+    p.picked = choice; p.given = p.choices[choice];
+    document.querySelectorAll('.choice').forEach((b, i) => {
+      b.disabled = true;
+      if (i === p.answer) b.className = 'btn btn-success btn-lg choice';
+      else if (i === choice) b.className = 'btn btn-danger btn-lg choice';
+    });
+  }
+  p.done = true; p.ok = res.ok;
+  const xp = record(p, res.ok, res.msg);
+  renderFeedback(p, res, xp);
+  renderCoach(); renderSession();
+}
+function renderFeedback(p, res, xp) {
+  const fb = $('#p-feedback');
+  if (res.ok) {
+    fb.innerHTML = `<div class="alert alert-success mb-0 pop"><strong>Correct. +${xp} XP</strong>${S.streak >= 3 ? ` <span class="badge text-bg-warning ms-1">Streak ${S.streak}</span>` : ''}<div class="mt-1">${p.why}</div>
+      <button class="btn btn-link btn-sm px-0 mt-1" id="btn-worked">See the worked solution</button><div id="worked" class="worked mt-2" hidden>${p.hints[2]}</div></div>`;
+  } else {
+    fb.innerHTML = `<div class="alert alert-danger mb-0"><strong>Not quite.</strong> ${res.msg || 'Go back through each step and check it against the formula.'}
+      <div class="mt-1">Answer: <strong>${answerText(p)}</strong></div>
+      <div class="small mt-1 opacity-75">This type comes back in a few problems with new numbers.</div>
+      <button class="btn btn-link btn-sm px-0 mt-1" id="btn-worked">Show the worked solution</button><div id="worked" class="worked mt-2" hidden>${p.hints[2]}</div></div>`;
+  }
+  $('#btn-worked').onclick = () => { $('#worked').hidden = !$('#worked').hidden; };
+  $('#btn-submit').hidden = false;
+  $('#btn-submit').innerHTML = 'Next problem <kbd class="d-none d-md-inline">Enter</kbd>';
+  $('#btn-skip').hidden = true;
+  $('#btn-submit').focus();
+}
+
+/* =====================================================================
+   11. Keyboard and wiring
+   ===================================================================== */
+function onEnter() {
+  if (curView !== 'practice' || !P.cur) return;
+  if (P.cur.done) nextProblem();
+  else if (P.cur.type === 'num') submitAnswer();
+}
+document.addEventListener('keydown', e => {
+  if (document.querySelector('.modal.show')) return;
+  if (curView === 'test' && TEST.on) {
+    if (e.key === 'Enter' && !['t-skip', 't-end'].includes(e.target.id) && !e.target.closest('.navbar')) { e.preventDefault(); testSubmit(false); return; }
+    if (/^[1-9]$/.test(e.key) && !['INPUT', 'SELECT'].includes(e.target.tagName) && !e.metaKey && !e.ctrlKey) { e.preventDefault(); testPick(+e.key - 1); }
+    return;
+  }
+  if (curView !== 'practice') return;
+  const tag = e.target.tagName;
+  if (e.key === 'Enter') {
+    if (e.target.id === 'btn-worked' || e.target.classList.contains('coach-toggle') || e.target.closest('.dropdown-menu, .navbar')) return;
+    if (e.target.id === 'btn-hint') return;
+    e.preventDefault(); onEnter(); return;
+  }
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  // "h" is never part of a valid answer, so it works as the hint key even inside the answer box.
+  if ((e.key === 'h' || e.key === 'H') && P.cur && !P.cur.done && (e.target.id === 'ans' || !['INPUT', 'SELECT', 'TEXTAREA'].includes(tag))) { e.preventDefault(); useHint(); return; }
+  if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+  if (/^[1-9]$/.test(e.key) && P.cur && P.cur.type === 'mc' && !P.cur.done) { e.preventDefault(); submitAnswer(+e.key - 1); }
+});
+document.querySelectorAll('[data-go]').forEach(a => a.addEventListener('click', e => {
+  e.preventDefault(); show(a.dataset.go);
+  const nav = $('#nav-main');
+  if (nav.classList.contains('show') && window.bootstrap) bootstrap.Collapse.getOrCreateInstance(nav).hide();
+}));
+document.querySelectorAll('.coach-toggle').forEach(t => t.addEventListener('change', () => setCoach(t.checked)));
+$('#btn-submit').onclick = () => { if (P.cur?.done) nextProblem(); else submitAnswer(); };
+$('#btn-skip').onclick = () => nextProblem();
+$('#m-export').onclick = exportJSON;
+$('#m-import').onclick = () => $('#import-file').click();
+$('#import-file').onchange = e => { const f = e.target.files[0]; if (f) importJSON(f); e.target.value = ''; };
+$('#m-reset').onclick = () => { if (window.bootstrap) bootstrap.Modal.getOrCreateInstance('#reset-modal').show(); };
+$('#reset-confirm').onclick = () => { bootstrap.Modal.getOrCreateInstance('#reset-modal').hide(); resetAll(); };
+
+/* =====================================================================
+   12. Self-test (console only)
+   ===================================================================== */
+function selfTest() {
+  const t0 = performance.now(), fails = [], banned = /[\u2014\u2013]/;
+  let n = 0;
+  for (const s of SKILLS) {
+    s.gens.forEach((gen, gi) => {
+      let bad = 0;
+      for (let i = 0; i < 200 && bad < 5; i++) {
+        n++;
+        const f = m => { fails.push(`${s.id}/${gen.name}: ${m}`); bad++; };
+        let p;
+        try { p = makeProblem(s.id, gi); } catch (e) { f('threw ' + e.message); continue; }
+        if (!Array.isArray(p.hints) || p.hints.length !== 3 || p.hints.some(h => !h)) f('needs 3 hints');
+        if (!p.why) f('missing why line');
+        if (banned.test([p.prompt, p.why, ...p.hints, ...(p.choices || []), ...p.traps.map(t => t.msg)].join(' '))) f('dash in copy');
+        if (p.type === 'num') {
+          if (!Number.isFinite(p.answer)) { f('answer not finite: ' + p.answer); continue; }
+          if (!p.calc && !isTidy(p.tidy ?? p.answer)) f('clean mode value not tidy: ' + (p.tidy ?? p.answer));
+          if (p.units && !p.units.includes(p.unit)) f('correct unit missing from dropdown: ' + p.unit);
+          if (p.traps.some(t => !Number.isFinite(t.v))) f('trap value not finite');
+          const input = p.sig ? p.answer.toPrecision(p.sig) : String(p.answer);
+          const r = gradeNum(p, input, p.unit);
+          if (!r.ok) f(`own answer graded wrong (${input} ${p.unit}): ${r.msg || r.invalid}`);
+          if (p.sig) { const r2 = gradeNum(p, p.answer.toPrecision(p.sig + 1), p.unit); if (r2.ok && sigCount(p.answer.toPrecision(p.sig + 1)) !== p.sig) f('sig fig check not enforced'); }
+        } else if (p.type === 'mc') {
+          if (!(p.answer >= 0 && p.answer < p.choices.length)) f('mc answer out of range');
+          if (new Set(p.choices).size !== p.choices.length) f('duplicate choices');
+          if (p.choiceTraps && p.choiceTraps[p.answer]) f('trap on the correct choice');
+        } else f('unknown type ' + p.type);
+      }
+    });
+  }
+  const ms = Math.round(performance.now() - t0);
+  window.__selfTest = { passed: fails.length === 0, problems: n, fails, ms };
+  if (fails.length) { console.error(`Self-test FAILED: ${fails.length} issue(s) in ${n} problems`); fails.slice(0, 40).forEach(x => console.error('  ' + x)); }
+  else console.log(`Self-test passed: ${n} problems from ${SKILLS.reduce((a, s) => a + s.gens.length, 0)} generators across ${SKILLS.length} skills (${ms} ms)`);
+  return window.__selfTest;
+}
+
+/* =====================================================================
+   13. Init
+   ===================================================================== */
+selfTest();
+renderNav();
+syncCoach();
+show('home');
+</script>
+</body>
+</html>

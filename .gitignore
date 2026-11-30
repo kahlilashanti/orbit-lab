@@ -1,0 +1,14 @@
+# macOS
+.DS_Store
+._*
+
+# Editors
+.vscode/
+.idea/
+*.swp
+
+# Exported progress backups (they contain personal study data)
+orbit-lab-progress-*.json
+
+# Claude Code local settings
+.claude/settings.local.json
