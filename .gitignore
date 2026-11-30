@@ -12,3 +12,7 @@ orbit-lab-progress-*.json
 
 # Claude Code local settings
 .claude/settings.local.json
+
+# Local-only notes and dev tools (not deployed)
+CLAUDE.local.md
+.dev/
