@@ -42,6 +42,8 @@
   .ach .ach-dot { width: 2.2rem; height: 2.2rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: #262b36; font-weight: 700; }
   .ach.on .ach-dot { background: #ffda6a; color: #1b1b1b; }
   .worked { background: #11151c; border: 1px solid #262b36; border-radius: .5rem; padding: .75rem 1rem; }
+  .why-box { background: rgba(255,255,255,.04); border: 1px solid var(--bs-border-color); border-radius: .5rem; padding: .75rem; font-size: .95rem; }
+  .why-choice { white-space: normal; }
   .hint-item { border-left: 3px solid var(--ol-accent); padding-left: .75rem; margin-bottom: .75rem; }
   .const-box code { color: #ffda6a; }
   #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 2000; }
@@ -575,6 +577,7 @@ function genDirClock() {
     [outD]: 'Outward is the "thrown out" feeling, not a real force. The net force points in, toward the center.',
     [backD]: `That points backward along the path. In uniform circular motion the ${what} points to the center.`,
   }), {
+    facts: { kind: 'clock', obj: 'puck', what, sense, clock, where: `at ${clock} o'clock`, inD, outD, velD, backD, ansDir: inD },
     prompt: `A puck slides ${sense} at constant speed around a circle (top view). It is at the <strong>${clock} o'clock</strong> position. Which way does its <strong>${what}</strong> point?`,
     svg: svgDir({ pos, vel, sense, clock: true }),
     hints: [
@@ -597,6 +600,7 @@ function genDirVel() {
     [outD]: 'That points out of the circle. The net force points in, toward the center.',
     [backD]: 'That points backward along the path. Speed is constant, so nothing pushes backward. The force points to the center.',
   }), {
+    facts: { kind: 'vel', obj: 'ball', what, sense, where: `on the ${DIR_WORD[outD]} side of the circle`, inD, outD, velD, backD, ansDir: inD },
     prompt: `A ball on a string moves <strong>${sense}</strong> in a horizontal circle (top view). Right now its velocity points <strong>${DIR_WORD[velD]}</strong>. Which way does the <strong>${what}</strong> on the ball point?`,
     svg: svgDir({ pos, vel, sense }),
     hints: [
@@ -617,6 +621,7 @@ function genDirBreak() {
     [outD]: 'It doesn\'t fly straight outward. It keeps moving the way its velocity pointed at that instant.',
     [backD]: 'That\'s backward. It keeps going the way it was already moving.',
   }), {
+    facts: { kind: 'break', obj: 'ball', sense, clock, where: `at ${clock} o'clock`, inD, outD, velD, backD, ansDir: velD },
     prompt: `A ball on a string swings <strong>${sense}</strong> in a horizontal circle (top view). The string snaps when the ball is at <strong>${clock} o'clock</strong>. Which way does the ball move right after?`,
     svg: svgDir({ pos, sense, clock: true }),
     hints: [
@@ -648,6 +653,7 @@ function genAccFind() {
   if (diam) traps.unshift({ v: v * v / D, msg: 'You used the diameter. The radius is half of it: r = D/2.' });
   return {
     type: 'num', answer: a, unit: 'm/s²', units: UNITS.acc, tidy: a,
+    facts: { kind: 'find', v, r, a, diam, D },
     prompt: `${pick(CTX_RV)} at <strong>${v} m/s</strong>. The circle has a <strong>${diam ? `diameter of ${D} m` : `radius of ${r} m`}</strong>. Find the centripetal acceleration.`,
     svg: svgCircleRV({ vLabel: `v = ${v} m/s`, rLabel: diam ? `D = ${D} m` : `r = ${r} m`, diam }),
     hints: [
@@ -664,6 +670,7 @@ function genAccSpeed() {
   const [v, r] = vrPair(), a = v * v / r;
   return {
     type: 'num', answer: v, unit: 'm/s', units: UNITS.vel, tidy: v,
+    facts: { kind: 'speed', v, r, a },
     prompt: `${pick(CTX_RV)} with a centripetal acceleration of <strong>${fmt(a)} m/s²</strong>. The radius is <strong>${r} m</strong>. How fast is it going?`,
     svg: svgCircleRV({ vLabel: 'v = ?', rLabel: `r = ${r} m` }),
     hints: [
@@ -684,6 +691,7 @@ function genAccRadius() {
   const [v, r] = vrPair(), a = v * v / r;
   return {
     type: 'num', answer: r, unit: 'm', units: UNITS.len, tidy: r,
+    facts: { kind: 'radius', v, r, a },
     prompt: `${pick(CTX_RV)} at <strong>${v} m/s</strong> with a centripetal acceleration of <strong>${fmt(a)} m/s²</strong>. What is the radius of the circle?`,
     svg: svgCircleRV({ vLabel: `v = ${v} m/s`, rLabel: 'r = ?' }),
     hints: [
@@ -716,6 +724,7 @@ function genAccSig() {
   return {
     type: 'num', answer: ans, unit, units: askF ? UNITS.force : UNITS.acc, sig: 2, tidy: ans, xp: 25,
     ansText: `${fmtSig(ans, 2)} ${unit}`,
+    facts: { kind: 'sig', v, r, a, m, F, askF, rcm },
     prompt: `A ${m.toPrecision(2)} kg ball on a string whirls in a horizontal circle of radius <strong>${rcm} cm</strong> at <strong>${v.toFixed(1)} m/s</strong>. Find the ${askF ? 'net (centripetal) force on the ball' : 'centripetal acceleration of the ball'}. Give the unit and 2 sig figs.`,
     svg: svgCircleRV({ vLabel: `v = ${v.toFixed(1)} m/s`, rLabel: `r = ${rcm} cm` }),
     hints: [
@@ -742,6 +751,7 @@ function genRpm() {
   const thing = rpmThing(rpm);
   return {
     type: 'num', answer: askT ? T : f, unit: askT ? 's' : 'Hz', units: askT ? UNITS.time : UNITS.freq, tidy: askT ? T : f,
+    facts: { kind: 'rpm', rpm, f, T, askT },
     prompt: `${thing} spins at <strong>${rpm} rpm</strong>. What is its ${askT ? '<strong>period</strong> (time for one turn)' : '<strong>frequency</strong> in turns per second'}?`,
     svg: svgTurntable({ label: `${rpm} rpm` }),
     hints: [
@@ -762,6 +772,7 @@ function genFT() {
   const T = 1 / f, askT = Math.random() < 0.5;
   return {
     type: 'num', answer: askT ? T : f, unit: askT ? 's' : 'Hz', units: askT ? UNITS.time : UNITS.freq, tidy: askT ? T : f,
+    facts: { kind: 'ft', n, t, f, T, askT },
     prompt: `A wheel makes <strong>${n} complete turns</strong> in <strong>${t} s</strong>. What is its ${askT ? '<strong>period</strong>' : '<strong>frequency</strong>'}?`,
     svg: svgTurntable({ label: `${n} turns in ${t} s` }),
     hints: [
@@ -789,6 +800,7 @@ function genVfromT() {
   if (diam) traps.unshift({ v: 2 * Math.PI * D / T, msg: 'You used the diameter in 2πr. Use the radius: r = D/2.' });
   return {
     type: 'num', answer: v, unit: 'm/s', units: UNITS.vel, tidy: k, ansText: `${piText(k)} ≈ ${fmt(v)} m/s`,
+    facts: { kind: 'vT', r, T, f: 1 / T, v, k, diam, D },
     prompt: `A point on the edge of a spinning wheel with ${diam ? `<strong>diameter ${D} m</strong>` : `<strong>radius ${r} m</strong>`} goes around once every <strong>${T} s</strong>. How fast is the point moving? Use π ≈ 3.14, or type it like 4pi.`,
     svg: svgTurntable({ label: `T = ${T} s`, rLabel: diam ? `D = ${D} m` : `r = ${r} m` }),
     hints: [
@@ -808,6 +820,7 @@ function genVfromRpm() {
   const f = rpm / 60, v = 2 * Math.PI * r * f;
   return {
     type: 'num', answer: v, unit: 'm/s', units: UNITS.vel, tidy: k, ansText: `${piText(k)} ≈ ${fmt(v)} m/s`,
+    facts: { kind: 'vRpm', rpm, r, f, T: 1 / f, v, k },
     prompt: `${rpmThing(rpm)} turns at <strong>${rpm} rpm</strong>. A spot <strong>${r} m</strong> from the center goes along for the ride. How fast is that spot moving? Use π ≈ 3.14, or type it like 2pi.`,
     svg: svgTurntable({ label: `${rpm} rpm`, rLabel: `r = ${r} m` }),
     hints: [
@@ -831,6 +844,7 @@ function genAfromT() {
   const a = 4 * Math.PI ** 2 * r / (T * T);
   return {
     type: 'num', answer: a, unit: 'm/s²', units: UNITS.acc, tidy: clean, ansText: `about ${fmt(clean)} m/s² (using π² ≈ 10)`,
+    facts: { kind: 'aT', r, T, f: 1 / T, v: 2 * Math.PI * r / T, clean, aExact: a },
     prompt: `A kid sits <strong>${r} m</strong> from the center of a merry-go-round that turns once every <strong>${T} s</strong>. Find the kid's centripetal acceleration. No calculator: use π² ≈ 10.`,
     svg: svgTurntable({ label: `T = ${T} s`, rLabel: `r = ${r} m` }),
     hints: [
@@ -855,6 +869,7 @@ function genVsig() {
   const v = 2 * Math.PI * r / T;
   return {
     type: 'num', answer: v, unit: 'm/s', units: UNITS.vel, sig: 3, tidy: k, xp: 25, ansText: `${fmtSig(v, 3)} m/s`,
+    facts: { kind: 'vSig', r, T, f: 1 / T, v, k },
     prompt: `A pebble is stuck in a bike tire <strong>${r.toFixed(2)} m</strong> from the axle. The wheel turns once every <strong>${T.toFixed(2)} s</strong>. Find the pebble's speed. Give the unit and 3 sig figs (use π = 3.14).`,
     svg: svgTurntable({ label: `T = ${T.toFixed(2)} s`, rLabel: `r = ${r.toFixed(2)} m` }),
     hints: [
@@ -901,6 +916,9 @@ function genHillCompare() {
   const choiceTraps = {}; [0, 1, 2].forEach(i => { if (i !== ans) choiceTraps[i] = c.mis; });
   return {
     type: 'mc', choices: GLE, answer: ans, choiceTraps,
+    facts: { kind: 'hcmp', m, v, r, a, mg, Fn: F, Nh, Nv, vLift: Math.sqrt(g * r), A: c.A, B: c.B, ans,
+      asks: c.q.includes('net force') ? 'net' : c.q.includes('acceleration') ? 'accel' : 'N',
+      loc: (c.q + ' ' + c.vs).includes('valley') ? ((c.q + ' ' + c.vs).includes('hill') ? 'both' : 'valley') : 'hill' },
     prompt: `A ${m} kg car drives at a steady <strong>${v} m/s</strong> over a hill and through a valley. Both curves have a radius of <strong>${r} m</strong>. Is <strong>${c.q}</strong> greater than, less than, or equal to <strong>${c.vs}</strong>?`,
     svg: svgRoad({ kind: 'both', vLabel: `${v} m/s`, rLabel: `r = ${r} m` }),
     hints: [
@@ -917,6 +935,7 @@ function genHillN() {
   const a = v * v / r, mg = m * g, F = m * a, N = hill ? mg - F : mg + F, sign = hill ? '−' : '+';
   return {
     type: 'num', answer: N, unit: 'N', units: UNITS.force, tidy: N,
+    facts: { kind: 'hn', hill, m, v, r, a, mg, Fn: F, N, vLift: Math.sqrt(g * r), asks: 'N', loc: hill ? 'hill' : 'valley' },
     prompt: `A ${m} kg car drives at <strong>${v} m/s</strong> ${hill ? 'over the top of a hill' : 'through the bottom of a valley'} with a radius of <strong>${r} m</strong>. Find the normal force from the road on the car.`,
     svg: svgRoad({ kind: hill ? 'hill' : 'valley', vLabel: `${v} m/s`, rLabel: `r = ${r} m` }),
     hints: [
@@ -938,6 +957,7 @@ function genHillMax() {
   const r = pick([10, 40, 90, 160, 250, 360, 490]), v = Math.round(Math.sqrt(g * r));
   return {
     type: 'num', answer: v, unit: 'm/s', units: UNITS.vel, tidy: v,
+    facts: { kind: 'hmax', r, v },
     prompt: `A car goes over a hill with a radius of <strong>${r} m</strong>. At what speed does the car just barely lose contact with the road at the top (N = 0)?`,
     svg: svgRoad({ kind: 'hill', vLabel: 'v = ?', rLabel: `r = ${r} m` }),
     hints: [
@@ -968,6 +988,7 @@ function genMu() {
   const [v, mu, r] = muCombo([5, 10, 12, 15, 20, 25, 30], [0.2, 0.25, 0.4, 0.5, 0.6, 0.8]);
   return {
     type: 'num', answer: mu, unit: 'no unit', units: UNITS.none, tidy: mu,
+    facts: { kind: 'mu', v, mu, r },
     prompt: `A car rounds a flat, level curve of radius <strong>${r} m</strong> at <strong>${v} m/s</strong>. What is the minimum coefficient of static friction between the tires and the road so the car doesn't slide?`,
     svg: svgFlatCurve({ rLabel: `r = ${r} m`, vLabel: `${v} m/s` }),
     hints: [
@@ -991,6 +1012,7 @@ function genMuKmh() {
   r = Math.round(r);
   return {
     type: 'num', answer: mu, unit: 'no unit', units: UNITS.none, tidy: mu,
+    facts: { kind: 'muKmh', kmh, v, mu, r },
     prompt: `A car takes a flat curve of radius <strong>${r} m</strong> at <strong>${kmh} km/h</strong>. What minimum coefficient of static friction keeps it from sliding?`,
     svg: svgFlatCurve({ rLabel: `r = ${r} m`, vLabel: `${kmh} km/h` }),
     hints: [
@@ -1019,6 +1041,7 @@ function genVmax() {
   else traps.push({ v: v * 3.6, msg: 'That\'s in km/h. The question asks for m/s.' });
   return {
     type: 'num', answer: ans, unit: inKmh ? 'km/h' : 'm/s', units: UNITS.vel, tidy: ans,
+    facts: { kind: 'vmax', mu, r, v, inKmh, kmh: inKmh ? ans : v * 3.6 },
     prompt: `A flat curve has a radius of <strong>${r} m</strong>, and the coefficient of static friction is <strong>${mu}</strong>. What is the fastest a car can take the curve without sliding${inKmh ? ', <strong>in km/h</strong>' : ''}?`,
     svg: svgFlatCurve({ rLabel: `r = ${r} m`, vLabel: 'v = ?' }),
     hints: [
@@ -1038,6 +1061,7 @@ function genMuSig() {
   while (!close(roundSig(mu, 2), mu, 1e-9) || mu < 0.15 || mu > 1.2 || !sigOk(mu, 2));
   return {
     type: 'num', answer: mu, unit: 'no unit', units: UNITS.none, sig: 2, tidy: mu, xp: 25, ansText: `${fmtSig(mu, 2)} (no unit)`,
+    facts: { kind: 'muSig', v, mu, r },
     prompt: `A go-kart takes a flat circular turn of radius <strong>${r} m</strong> at <strong>${v} m/s</strong>. Find the minimum coefficient of static friction needed. Give the unit (if any) and 2 sig figs.`,
     svg: svgFlatCurve({ rLabel: `r = ${r} m`, vLabel: `${v} m/s` }),
     hints: [
@@ -1060,6 +1084,7 @@ function genTension() {
   const top = Math.random() < 0.5, F = m * a, W = m * g, T = top ? F - W : F + W, sign = top ? '−' : '+';
   return {
     type: 'num', answer: T, unit: 'N', units: UNITS.force, tidy: T,
+    facts: { kind: 'tens', top, m, r, v, a, Fn: F, Wt: W, T },
     prompt: `A ${m} kg ball on a ${r} m string swings in a vertical circle. At the <strong>${top ? 'top' : 'bottom'}</strong> of the circle it moves at <strong>${v} m/s</strong>. Find the tension in the string.`,
     svg: svgVertical({ where: top ? 'top' : 'bottom', vLabel: `${v} m/s`, rLabel: `r = ${r} m` }),
     hints: [
@@ -1086,6 +1111,7 @@ function genMinTop() {
   ]);
   return {
     type: 'num', answer: v, unit: 'm/s', units: UNITS.vel, tidy: v,
+    facts: { kind: 'mintop', r, v, coaster: c.coaster },
     prompt: `Picture ${c.t} moving in a vertical circle. What is the slowest speed at the <strong>top</strong> where ${c.end}?`,
     svg: svgVertical({ where: 'top', vLabel: 'v = ?', rLabel: `r = ${r} m`, coaster: c.coaster }),
     hints: [
@@ -1116,6 +1142,7 @@ function ferrisTry() {
   const W = m * g, N = top ? m * (g - a) : m * (g + a), Nc = top ? m * (g - aClean) : m * (g + aClean), sign = top ? '−' : '+';
   return {
     type: 'num', answer: N, unit: 'N', units: UNITS.force, tidy: Nc, ansText: `${usePeriod ? 'about ' : ''}${fmt(Nc)} N`,
+    facts: { kind: 'fer', top, usePeriod, m, r, v, T, a, aClean, Wt: W, N, Nc },
     prompt: `A ${m} kg rider sits on a Ferris wheel of radius <strong>${r} m</strong> that ${usePeriod ? `turns once every <strong>${T} s</strong>` : `carries the rider at <strong>${v} m/s</strong>`}. Find the normal force from the seat on the rider at the <strong>${top ? 'top' : 'bottom'}</strong> of the wheel.${usePeriod ? ' No calculator: use π² ≈ 10.' : ''}`,
     svg: svgFerris({ where: top ? 'top' : 'bottom', rLabel: `r = ${r} m`, label: usePeriod ? `T = ${T} s` : `${v} m/s` }),
     hints: [
@@ -1167,6 +1194,7 @@ function genRatioMC() {
   const choiceTraps = {}; order.forEach((o, i) => { if (i !== answer) choiceTraps[i] = ratioMistake(exp, o.e, why); });
   return {
     type: 'mc', choices: order.map(o => factorLabel(o.v)), answer, choiceTraps,
+    facts: { kind: 'rmc', rel: RATIO_KEY[`${sc.change}|${what}|${exp}`], k, exp, factor: k ** exp },
     prompt: `${sc.setup(k)} ${sc.cmp(what)}`,
     svg: sc.svg(k),
     hints: [
@@ -1185,6 +1213,7 @@ function genRatioNum() {
     const why = 'Same turntable means same period, and v = 2πr/T, so v ∝ r.';
     return {
       type: 'num', answer: v2, unit: 'm/s', units: UNITS.vel, tidy: v2,
+      facts: { kind: 'rnum', rel: 'turn_v', k, exp: 1, factor: k, old: v1, new: v2, unit: 'm/s', r1, r2, v1, v2 },
       prompt: `On a spinning turntable, a coin <strong>${r1} m</strong> from the center moves at <strong>${v1} m/s</strong>. How fast does a coin <strong>${r2} m</strong> from the center move?`,
       svg: svgTurntable({ label: 'same turntable', points: [{ f: 0.35, a: 150, label: `${r1} m` }, { f: Math.min(0.95, 0.35 * k), a: 30, label: `${r2} m` }] }),
       hints: ['Concept: on one turntable everything shares the same period. Use a ratio instead of finding T.', why, `r goes × ${k}, so v goes × ${k}: ${v1} × ${k} = ${fmt(v2)} m/s.`],
@@ -1199,6 +1228,7 @@ function genRatioNum() {
   const why = kind === 'speed_r' ? 'a = v²/r with v fixed, so a ∝ 1/r.' : 'a = v²/r with r fixed, so a ∝ v².';
   return {
     type: 'num', answer: a2, unit: 'm/s²', units: UNITS.acc, tidy: a2,
+    facts: { kind: 'rnum', rel: kind === 'speed_r' ? 'curve_a_r' : 'curve_a_v', k, exp, factor: k ** exp, old: a1, new: a2, unit: 'm/s²', v, r },
     prompt: kind === 'speed_r'
       ? `Car A takes a curve of radius ${r} m at ${v} m/s, so its centripetal acceleration is <strong>${fmt(a1)} m/s²</strong>. Car B goes the same speed around a curve with <strong>${kText(k)} the radius</strong>. What is car B's centripetal acceleration?`
       : `A car takes a curve at ${v} m/s with a centripetal acceleration of <strong>${fmt(a1)} m/s²</strong>. On the same curve it now goes <strong>${kText(k)} as fast</strong>. What is the new centripetal acceleration?`,
@@ -1226,6 +1256,7 @@ function genKepT() {
   const kw = k === 0.25 ? 'r/4' : `${k}r`;
   return {
     type: 'num', answer: T2, unit: 'days', units: UNITS.days, ansText: `about ${fmt(T2)} days`,
+    facts: { kind: 'kT', T1, k, T2, rr: k },
     prompt: `Moon A orbits a planet at radius r with a period of <strong>${T1} days</strong>. Moon B orbits the same planet at radius <strong>${kw}</strong>. What is moon B's period?`,
     svg: svgOrbit({ a: `A: r, ${T1} d`, b: `B: ${kw}, T = ?`, aInner: k > 1 }),
     hints: [KEP_HINT1, `T₂²/T₁² = r₂³/r₁³, so T₂ = T₁ × (r₂/r₁)^(3/2). Here r₂/r₁ = ${fmt(k)} and T₁ = ${T1} days.`,
@@ -1240,6 +1271,7 @@ function genKepR() {
   const tw = tf === 0.125 ? '1/8 of' : `${tf} times`;
   return {
     type: 'num', answer: R2, unit: 'AU', units: UNITS.au,
+    facts: { kind: 'kR', R1, tf, Rf, R2, rr: Rf },
     prompt: `Planet A orbits a star at <strong>${R1} AU</strong>. Planet B orbits the same star with a period <strong>${tw}</strong> planet A's. How far is planet B from the star?`,
     svg: svgOrbit({ center: 'star', a: `A: ${R1} AU`, b: `B: ${tf === 0.125 ? 'T/8' : tf + 'T'}`, aInner: tf > 1 }),
     hints: [KEP_HINT1, `r₂³/r₁³ = T₂²/T₁², so r₂ = r₁ × (T₂/T₁)^(2/3). Here T₂/T₁ = ${fmt(tf)}.`,
@@ -1255,6 +1287,7 @@ function genKepSun() {
     const R = pick([4, 9, 16, 2.25, 6.25, 1.69]), T = R ** 1.5;
     return {
       type: 'num', answer: T, unit: 'years', units: UNITS.years, ansText: `${fmt(T)} years`,
+      facts: { kind: 'kSunT', R, T, rr: R },
       prompt: `Earth orbits the Sun at 1 AU with a period of 1 year. An asteroid orbits the Sun at <strong>${R} AU</strong>. What is the asteroid's period?`,
       svg: svgOrbit({ center: 'star', a: 'Earth: 1 AU, 1 yr', b: `asteroid: ${R} AU`, aInner: true }),
       hints: [KEP_HINT1 + ' Compare with Earth.', `With Earth as orbit 1: T² = r³ when T is in years and r is in AU. r = ${R} AU.`, `T² = ${R}³ = ${fmt(R ** 3)}, so T = √${fmt(R ** 3)} = ${fmt(T)} years.`],
@@ -1265,6 +1298,7 @@ function genKepSun() {
   const T = pick([8, 27, 64, 125, 1000]), R = Math.round(Math.cbrt(T * T) * 1e6) / 1e6;
   return {
     type: 'num', answer: R, unit: 'AU', units: UNITS.au,
+    facts: { kind: 'kSunR', T, R, rr: R },
     prompt: `Earth orbits the Sun at 1 AU with a period of 1 year. A comet's orbit (treat it as a circle) has a period of <strong>${T} years</strong>. How far is it from the Sun?`,
     svg: svgOrbit({ center: 'star', a: 'Earth: 1 AU, 1 yr', b: `comet: ${T} yr`, aInner: true }),
     hints: [KEP_HINT1 + ' Compare with Earth.', `With Earth as orbit 1: r³ = T² when T is in years and r is in AU. T = ${T} years.`, `r³ = ${T}² = ${fmt(T * T)}, so r = ∛${fmt(T * T)} = ${fmt(R)} AU.`],
@@ -1285,6 +1319,7 @@ function genKepGLE() {
   const choiceTraps = {}; [0, 1, 2].forEach(i => { if (i !== ans) choiceTraps[i] = c.mis; });
   return {
     type: 'mc', choices: GLE, answer: ans, choiceTraps,
+    facts: { kind: 'kGLE', which: c.q.includes('period') ? 'period' : c.q.includes('speed') ? 'speed' : c.q.startsWith('T²') ? 'ratio' : 'g', r1, r2, k, rr: k, ans },
     prompt: `Planet A orbits a star at <strong>${r1} AU</strong>. Planet B orbits the same star at <strong>${r2} AU</strong>. Is <strong>${c.q}</strong> greater than, less than, or equal to <strong>${c.vs}</strong>?`,
     svg: svgOrbit({ center: 'star', a: `A: ${r1} AU`, b: `B: ${r2} AU`, aInner: true }),
     hints: [KEP_HINT1, 'Useful facts: T² ∝ r³, v = √(GM/r), g = GM/r². Same star means same M.', `B is ${k} times as far. ${c.mis} So the answer is ${GLE[ans].toLowerCase()}.`],
@@ -1301,6 +1336,7 @@ function genFScale() {
   do { F1 = pick([12, 18, 24, 36, 48, 60, 72, 90, 120]); kd = pick([2, 3, 0.5, 4]); mw = pick(MW); F2 = F1 * mw.f / kd ** 2; } while (!isTidy(F2) || F2 < 0.5);
   return {
     type: 'num', answer: F2, unit: 'N', units: UNITS.force, tidy: F2,
+    facts: { kind: 'fs', F1, kd, f: mw.f, mt: mw.t, F2 },
     prompt: `Two asteroids pull on each other with a gravitational force of <strong>${F1} N</strong>. The distance between them <strong>${DW[kd]}</strong>, and <strong>${mw.t}</strong>. What is the new force?`,
     svg: svgMasses({ m1: 'm₁', m2: 'm₂', d: `d × ${fmt(kd)}` }),
     hints: [GRAV_HINT1, `Mass factor: × ${fmt(mw.f)}. Distance × ${fmt(kd)} means force × 1/${fmt(kd)}² = × ${fmt(1 / kd ** 2)}.`,
@@ -1332,6 +1368,7 @@ function genGM() {
   ];
   return {
     type: 'num', answer: ans, unit: askGM ? 'm³/s²' : 'kg', units: UNITS.mass, sig: 3, xp: 30, ansText: `${fmtSig(ans, 3)} ${askGM ? 'm³/s²' : 'kg'}`,
+    facts: { kind: 'gm', askGM, r, Tg, Ts, unitT, per, GM, M },
     prompt: `A moon orbits a planet in a circle of radius <strong>${fmtSig(r, 3)} m</strong> with a period of <strong>${fmtSig(Tg, 3)} ${unitT}</strong>. Find ${askGM ? 'the value of <strong>GM</strong> for the planet' : 'the <strong>mass</strong> of the planet'}. Give the unit and 3 sig figs.`,
     svg: svgOrbit({ a: `moon, r = ${fmtSig(r, 3)} m`, b: null }),
     hints: [
@@ -1352,6 +1389,7 @@ function genOrbitV() {
   const { h, r, name } = orbitSetup(), GMe = G * ME, v = Math.sqrt(GMe / r);
   return {
     type: 'num', answer: v, unit: 'm/s', units: UNITS.vel2, alt: { 'km/s': 1e-3 }, sig: 3, xp: 30, ansText: `${fmtSig(v, 3)} m/s (${fmtSig(v / 1000, 3)} km/s)`,
+    facts: { kind: 'ov', h, r, v },
     prompt: `${name} orbits <strong>${h} km</strong> above Earth's surface. Find its orbital speed. Give the unit and 3 sig figs.`,
     svg: svgOrbit({ center: 'Earth', a: `${h} km up`, b: null }),
     hints: [
@@ -1372,6 +1410,7 @@ function genOrbitT() {
   const { h, r, name } = orbitSetup(), GMe = G * ME, Ts = 2 * Math.PI * Math.sqrt(r ** 3 / GMe), Tm = Ts / 60;
   return {
     type: 'num', answer: Tm, unit: 'min', units: UNITS.min, alt: { s: 60, h: 1 / 60 }, sig: 3, xp: 30, ansText: `${fmtSig(Tm, 3)} min`,
+    facts: { kind: 'ot', h, r, Ts, Tm },
     prompt: `${name} orbits <strong>${h} km</strong> above Earth's surface. How long does one orbit take, in minutes? Give the unit and 3 sig figs.`,
     svg: svgOrbit({ center: 'Earth', a: `${h} km up`, b: null }),
     hints: [
@@ -1420,6 +1459,1285 @@ function makeProblem(id, gi = null) {
   p.traps ||= [];
   p.tol ||= 0.02;
   return p;
+}
+
+/* =====================================================================
+   4b. Coach "Why?" chips
+   All explanation wording lives in EXPLANATIONS. Each chip has a label, an optional
+   when(facts) filter, text(facts), and a check question. Every number comes from p.facts,
+   which the generator fills in from the same values it used to compute the answer.
+   ===================================================================== */
+const WHY_XP = 3;
+const sx = n => String(n).replace('-', '−');
+const eqs = (...xs) => (xs.every(x => Math.abs(x - roundSig(x, 3)) <= 1e-9 * Math.max(1, Math.abs(x))) ? '=' : '≈');
+const val = (x, F) => (typeof x === 'function' ? x(F) : x);
+// mc(question, right, [[wrong, whyWrong], ...]); each part can be a function of the facts.
+const mc = (q, right, wrongs) => ({ q, right, wrongs });
+// A wrong choice whose text matches the right one (or another wrong one) for these particular numbers is dropped.
+function buildCheck(c, F) {
+  const right = { t: val(c.right, F), ok: true, msg: '' }, seen = new Set([right.t]), wrong = [];
+  for (const [t, m] of c.wrongs) { const tt = val(t, F); if (seen.has(tt)) continue; seen.add(tt); wrong.push({ t: tt, ok: false, msg: val(m, F) }); }
+  return { q: val(c.q, F), choices: [right, ...wrong] };
+}
+const W = d => DIR_WORD[d];
+const D2 = Math.PI * 2;
+
+const EXPLANATIONS = {
+  /* ---------------- Skill 1: direction of force ---------------- */
+  dir: {
+    why_center: {
+      label: 'Why does it point to the center?',
+      when: F => F.kind !== 'break',
+      text: F => `Newton's second law says the net force points the same way as the acceleration. Acceleration is how the velocity changes. The speed is constant here, so the only change is in direction, and at every instant that change points toward the inside of the turn, which is the center. The ${F.obj} is ${F.where}, so the center is ${W(F.inD)} of it and the ${F.what} points ${W(F.inD)}. This holds for motion in a circle at constant speed.`,
+      check: mc('A puck moves around a circle at constant speed. Why is its acceleration not zero?',
+        'Its velocity keeps changing direction, even though its speed stays the same.',
+        [['Its speed keeps increasing.', 'The speed is constant in this situation. What changes is the direction of the velocity.'],
+         ['It is zero, because constant speed means no acceleration.', 'Acceleration is any change in velocity, and velocity includes direction. Turning is a change.'],
+         ['A force pushes it outward, so it accelerates outward.', 'Nothing has to push outward. The acceleration points toward the center.']]),
+    },
+    perp_force: {
+      label: 'Why is the force at 90° to the velocity?',
+      when: F => F.kind !== 'break',
+      text: F => `If the net force had a part along the direction of motion, it would speed the ${F.obj} up or slow it down. The speed is constant here, so there is no such part. That leaves only a part at 90° to the velocity, which turns the ${F.obj} without changing its speed. The velocity points ${W(F.velD)}, so the net force points ${W(F.inD)}. This is for constant speed; a car speeding up in a curve also needs a part of the force along its path.`,
+      check: mc('A ball moves around a circle at constant speed. Which statement about the net force on it is correct?',
+        'It is at 90° to the velocity.',
+        [['It points along the velocity.', 'A force along the velocity would change the speed, but the speed is constant.'],
+         ['It points opposite to the velocity.', 'That would slow the ball down, but the speed is constant.']]),
+    },
+    no_force_straight: {
+      label: 'Why does it fly straight off?',
+      when: F => F.kind === 'break',
+      text: F => `Newton's first law says an object keeps its velocity when the net force on it is zero. Before the string snapped, the tension supplied the net force toward the center. Once it snaps, that force is gone. So the ball keeps the velocity it had at that instant, which points ${W(F.velD)} at ${F.clock} o'clock going ${F.sense}. This is the top view, and it ignores gravity pulling the ball down.`,
+      check: mc('A ball on a string swings in a horizontal circle (top view) and the string snaps. Which statement is correct?',
+        'The ball moves in a straight line in the direction of its velocity at that instant.',
+        [['The ball flies straight outward, away from the center.', 'Moving outward would need an outward force. With no force, the ball keeps its velocity, which is tangent to the circle.'],
+         ['The ball keeps curving along the circle.', 'Curving needs a net force toward the center, and the string was supplying it.']]),
+    },
+    not_separate: {
+      label: 'Is "centripetal force" its own force?',
+      text: F => `No. "Centripetal" just means "toward the center". It is the name for the net force that points to the center, and for constant speed on a circle that net force equals m times v²/r. Something real has to supply it, such as the tension in a string, the normal force, friction, or gravity. You do not draw a separate centripetal force arrow next to those.`,
+      check: mc('A ball swings in a horizontal circle on a string. What supplies the net force toward the center?',
+        'The string\'s tension, or the part of it that points toward the center.',
+        [['A separate centripetal force that acts in addition to the tension.', 'Centripetal force is not an extra force. It is the name for the net inward force, and here the tension supplies it.'],
+         ['The ball\'s inertia pushing it inward.', 'Inertia is not a force. It is the tendency to keep moving in a straight line.']]),
+    },
+    find_center: {
+      label: 'How do I find the center from here?',
+      when: F => F.kind !== 'break',
+      text: F => (F.kind === 'clock'
+        ? `Picture the clock face. The center of the circle is the middle of the clock. From the ${F.obj} at ${F.clock} o'clock, the middle of the clock is ${W(F.inD)} of it. So the ${F.what} points ${W(F.inD)}.`
+        : `The velocity points ${W(F.velD)} and the ${F.obj} is going ${F.sense}. That puts the ${F.obj} on the ${W(F.outD)} side of the circle. The center is on the opposite side, ${W(F.inD)} of the ${F.obj}. So the ${F.what} points ${W(F.inD)}.`),
+      check: mc(F => `Now picture the ${F.obj} on the exact opposite side of the same circle. Which way would the ${F.what} point there?`,
+        F => W(F.outD),
+        [[F => W(F.inD), 'That was the answer for the first spot. On the opposite side, the center is the other way.'],
+         [F => W(F.velD), F => `That is the way the ${F.obj} moves at the first spot when going ${F.sense}. The velocity is along the path, not toward the center.`],
+         [F => W(F.backD), F => `That is the way the ${F.obj} moves at the opposite spot when going ${F.sense}. The velocity is along the path, not toward the center.`]]),
+    },
+    tangent_def: {
+      label: 'What does "tangent" mean?',
+      text: F => `A tangent line touches a circle at exactly one point and does not cut into it. At that point the tangent is at 90° to the radius, which is the line from the center out to the ${F.obj}. The velocity of an object moving in a circle always points along the tangent. So the velocity (along the tangent) and the net force (along the radius, toward the center) are at 90° to each other.`,
+      check: mc('An object moves around a circle. At one instant its velocity is along the tangent. What is the angle between that velocity and the line to the center?',
+        '90°',
+        [['0°', 'That would mean moving straight toward or away from the center.'],
+         ['45°', 'The tangent is exactly at right angles to the radius.']]),
+    },
+    sense_matters: {
+      label: 'Does clockwise or counterclockwise matter?',
+      text: F => {
+        const base = 'The net force always points to the center, whichever way the object goes around. The direction of travel only decides which way the velocity points.';
+        if (F.kind === 'clock') return `${base} At ${F.clock} o'clock going ${F.sense}, the velocity points ${W(F.velD)}. Going the other way round it would point ${W(F.backD)}. The force points ${W(F.inD)} either way.`;
+        if (F.kind === 'vel') return `${base} Here the ball goes ${F.sense} with velocity ${W(F.velD)}, and that is what puts it on the ${W(F.outD)} side of the circle. Going the other way round with the same velocity would put it on the ${W(F.inD)} side instead.`;
+        return `${base} That is why it matters for this question. At ${F.clock} o'clock going ${F.sense}, the velocity points ${W(F.velD)}, so that is the way the ball leaves. Going the other way round it would leave toward ${W(F.backD)}.`;
+      },
+      check: mc('Two pucks are at the same spot on a circle, one going clockwise and one counterclockwise. What is different about them?',
+        'Their velocities point opposite ways, but the net force on both points to the center.',
+        [['Their net forces point opposite ways, one toward the center and one away from it.', 'The net force on each puck points to the center, no matter which way it goes around.'],
+         ['Their speeds must be different.', 'Going clockwise or counterclockwise says nothing about the speed. Both pucks can have the same speed and still go around in opposite senses.']]),
+    },
+    check_perp: {
+      label: 'How can I check my answer?',
+      text: F => (F.kind === 'break'
+        ? `The ball leaves along its velocity, ${W(F.velD)}. That should be at 90° to the line from the center to the ball, and the center is ${W(F.inD)} of the ball. So your answer should not be ${W(F.inD)} or ${W(F.outD)}, because those are along the radius. Last, picture the ball going ${F.sense} past ${F.clock} o'clock and see which way it is moving at that spot.`
+        : `Draw the velocity and your answer as arrows from the ${F.obj}. They should be at 90° to each other: the velocity points ${W(F.velD)} and the ${F.what} points ${W(F.inD)}. Also check that your arrow points from the ${F.obj} toward the middle of the circle, not away from it. If either test fails, recheck which side of the circle the ${F.obj} is on.`),
+      check: mc('For constant speed in a circle, which pair of directions should be at 90° to each other?',
+        'The velocity and the net force.',
+        [['The net force and the direction toward the center.', 'Those are the same direction, so they are 0° apart.'],
+         ['The net force and the acceleration.', 'Those point the same way, so they are 0° apart.']]),
+    },
+    why_not_out: {
+      label: 'Why do I feel pushed outward, then?',
+      text: F => `In a turning car your body tends to keep moving in a straight line, because of inertia. The door and the seat push you inward and turn you along with the car. You feel pressed against the door, but the door is pushing you inward, so that pressure is the inward force. No outward force acts on you. The net force on you points toward the center of the turn.`,
+      check: mc('In a turning car you feel pressed against the door. What is really happening?',
+        'The door pushes you inward, and that force turns you.',
+        [['A force pushes you outward against the door.', 'The pressure you feel is the door pushing you inward. No outward force acts on you.'],
+         ['No force acts on you at all.', 'The door pushes you inward. That inward force is what turns you.']]),
+    },
+  },
+
+  /* ---------------- Skill 2: centripetal acceleration ---------------- */
+  acc: {
+    why_accel: {
+      label: 'Why is there acceleration at constant speed?',
+      text: F => `Acceleration means the velocity is changing, and velocity is a vector: it has a size (the speed) and a direction. Moving around the circle, the speed stays at ${F.v} m/s but the direction keeps turning. So the velocity is changing even though the speed is not. That change is the centripetal acceleration, and it points toward the center.`,
+      check: mc('A car goes around a circular track at constant speed. Which statement is correct?',
+        'It is accelerating, because the direction of its velocity keeps changing.',
+        [['It is not accelerating, because its speed is constant.', 'Velocity includes direction, so turning counts as a change in velocity.'],
+         ['It is accelerating forward along its path.', 'At constant speed there is no part of the acceleration along the path. It points toward the center.']]),
+    },
+    what_measures: {
+      label: 'What does a = v²/r really measure?',
+      text: F => `It measures how quickly the velocity is being turned. The direction turns at a rate of v/r radians per second, where a radian is an angle measured as arc length divided by radius. Here that rate is ${F.v}/${F.r} ${eqs(F.v / F.r)} ${fmt(F.v / F.r)} radians per second. The acceleration is the speed times that turning rate: a = v × (v/r) = ${F.v} × (${F.v}/${F.r}) = ${fmt(F.a)} m/s². This works for constant speed on a circle.`,
+      check: mc('Two cars go around circular tracks at the same speed. Car A\'s track has a smaller radius than car B\'s. Which car has the larger centripetal acceleration?',
+        'Car A, because the same speed has to turn through a tighter circle.',
+        [['Car B, because its track is bigger.', 'a = v²/r, so a smaller radius gives a larger acceleration at the same speed.'],
+         ['They are equal, because the speeds match.', 'The radius matters too. A tighter circle needs the direction to turn faster.']]),
+    },
+    not_extra_force: {
+      label: 'Is there an extra "centripetal force"?',
+      text: F => `No. The net force toward the center is just m times a, which is mv²/r. It is not a separate force added on top. Something real supplies it, such as the tension in a string, friction from the road, a normal force, or gravity. This holds for constant speed around a circle.`,
+      check: mc('A car goes around a flat curve. What supplies the net force toward the center?',
+        'Friction from the road on the tires.',
+        [['A centripetal force that is separate from friction.', 'Centripetal force is the name for the net inward force. On a flat road that force is the friction.'],
+         ['The engine pushing the car inward.', 'The engine drives the car along its path. The inward push comes from friction on the tires.']]),
+    },
+    why_this_eq: {
+      label: 'Why this equation?',
+      text: F => `The acceleration is the speed times how fast the direction turns. The direction turns at v/r radians per second (a radian is an angle measured as arc length divided by radius), because moving a distance v each second along a circle of radius r sweeps an angle of v/r. So a = v × (v/r) = v²/r. Here v = ${F.v} m/s and r = ${F.r} m, so a = ${F.v}²/${F.r} = ${F.v * F.v}/${F.r} ${eqs(F.a)} ${fmt(F.a)} m/s². This applies to constant speed on a circle.`,
+      check: mc('Which equation gives the centripetal acceleration for constant speed on a circle?',
+        'a = v²/r',
+        [['a = v/r', 'v/r is the turning rate in radians per second, not an acceleration.'],
+         ['a = v²r', 'The radius goes on the bottom: a tighter circle gives a bigger acceleration.'],
+         ['a = vr²', 'The speed is the one that gets squared, and the radius goes on the bottom.']]),
+    },
+    why_square_v: {
+      label: 'Why is v squared?',
+      text: F => `Speed shows up twice. A faster object sweeps around the circle faster, so its direction turns faster (v/r radians per second), and a faster velocity is also a bigger arrow, so each bit of turning changes it by more. Doubling the speed doubles both, so on the same circle the acceleration is 2 × 2 = 4 times as big. Check with this problem: at 2 × ${F.v} = ${2 * F.v} m/s, a = ${2 * F.v}²/${F.r} ${eqs(4 * F.a)} ${fmt((2 * F.v) ** 2 / F.r)} m/s². That is 4 times the ${fmt(F.a)} m/s² you have now.`,
+      check: mc(F => `A car goes around a circle at ${F.v} m/s, then around the same circle at ${3 * F.v} m/s. By what factor does its centripetal acceleration change?`,
+        '9 times as big',
+        [['3 times as big', 'The speed is squared, so tripling the speed multiplies a by 3 × 3.'],
+         ['6 times as big', 'Speed appears squared, which means multiplying by 3 twice, not adding 3 and 3.']]),
+    },
+    why_r_bottom: {
+      label: 'Why is r on the bottom?',
+      text: F => `A smaller radius means a tighter circle, so at the same speed the direction has to turn faster. The turning rate is v/r, so a smaller r gives a bigger rate and a bigger a. Check with this problem: if the radius were half as big, ${fmt(F.r / 2)} m, then a = ${F.v}²/${fmt(F.r / 2)} = ${fmt(2 * F.a)} m/s², double the ${fmt(F.a)} m/s² you have now. This assumes the speed stays the same.`,
+      check: mc('A car keeps the same speed but goes around a wider circle (a larger radius). What happens to its centripetal acceleration?',
+        'It gets smaller.',
+        [['It gets larger.', 'A wider circle turns the direction more slowly, so a gets smaller.'],
+         ['It stays the same.', 'The radius is in the formula a = v²/r, so changing it changes a.']]),
+    },
+    radius_vs_diam: {
+      label: 'Radius or diameter?',
+      when: F => !!F.diam,
+      text: F => `The formula uses the radius, the distance from the center to the path. The diameter is the distance all the way across through the center, so it is twice the radius. The problem gives D = ${F.D} m, so r = ${F.D}/2 = ${F.r} m. Using ${F.D} in place of r would make a come out half as big: ${fmt(F.v * F.v / F.D)} m/s² instead of ${fmt(F.a)} m/s².`,
+      check: mc(F => `A circular track has a diameter of ${F.D} m. What value of r goes into a = v²/r?`,
+        F => `${F.r} m`,
+        [[F => `${F.D} m`, 'That is the diameter. The radius is half of it.'],
+         [F => `${2 * F.D} m`, 'That is twice the diameter. The radius is half the diameter.']]),
+    },
+    rearrange: {
+      label: 'Why can I rearrange the formula?',
+      when: F => F.kind === 'speed' || F.kind === 'radius',
+      text: F => (F.kind === 'speed'
+        ? `An equation stays true if you do the same thing to both sides. Start with a = v²/r and multiply both sides by r to get a·r = v². Then take the square root of both sides, so v = √(a·r). In this problem a·r = ${F.v * F.v}, so v = √${F.v * F.v} = ${F.v} m/s.`
+        : `An equation stays true if you do the same thing to both sides. Start with a = v²/r and multiply both sides by r to get a·r = v². Then divide both sides by a, so r = v²/a. In this problem v² = ${F.v * F.v} and a = ${fmt(F.a)} m/s², so r = ${F.v * F.v}/${fmt(F.a)} ${eqs(F.r)} ${fmt(F.r)} m.`),
+      check: mc(F => (F.kind === 'speed' ? 'Starting from a = v²/r, which is the correct rearrangement for v?' : 'Starting from a = v²/r, which is the correct rearrangement for r?'),
+        F => (F.kind === 'speed' ? 'v = √(a·r)' : 'r = v²/a'),
+        [[F => (F.kind === 'speed' ? 'v = a·r' : 'r = a/v²'), F => (F.kind === 'speed' ? 'That is v². You still need the square root.' : 'That is flipped. v² goes on top.')],
+         [F => (F.kind === 'speed' ? 'v = √(a/r)' : 'r = v²·a'), F => (F.kind === 'speed' ? 'Multiply by r, do not divide.' : 'Divide by a, do not multiply.')]]),
+    },
+    units_cm: {
+      label: 'Why convert cm to meters?',
+      when: F => F.rcm != null,
+      text: F => (F.askF
+        ? `Force is in newtons, so the speed has to be in m/s and the radius in meters. There are 100 cm in 1 m, so ${F.rcm} cm = ${F.rcm}/100 = ${F.r} m. If you plug in ${F.rcm} as if it were meters, the force comes out 100 times too small: ${fmt(F.m * F.v * F.v / F.rcm)} N instead of ${fmtSig(F.F, 2)} N. Always get every quantity into SI units before plugging in.`
+        : `Acceleration is in m/s², so the speed has to be in m/s and the radius in meters. There are 100 cm in 1 m, so ${F.rcm} cm = ${F.rcm}/100 = ${F.r} m. If you plug in ${F.rcm} as if it were meters, the answer comes out 100 times too small: ${fmt(F.v * F.v / F.rcm)} instead of ${fmt(F.a)}. Always get every quantity into SI units before plugging in.`),
+      check: mc(F => `A radius is given as ${F.rcm} cm. What value goes into a = v²/r when v is in m/s?`,
+        F => `${F.r} m`,
+        [[F => `${F.rcm} m`, 'That keeps the number of centimeters but calls it meters. 1 m is 100 cm.'],
+         [F => `${fmt(F.rcm / 1000)} m`, 'That divides by 1000, but 1 m is 100 cm.']]),
+    },
+    sanity_check: {
+      label: 'How can I check my answer?',
+      text: F => `Put the numbers back into a = v²/r and see whether both sides match: ${F.v}²/${F.r} = ${F.v * F.v}/${F.r} ${eqs(F.a)} ${fmt(F.a)} m/s². Then ask whether the size makes sense. A bigger radius at the same speed should give a smaller a, and a bigger speed should give a bigger a. If your answer goes the wrong way on either test, look for a flipped or missing square.`,
+      check: mc('You solve a problem and find that a gets larger when the radius gets larger at the same speed. What should you do?',
+        'Recheck it. A larger radius at the same speed should give a smaller a.',
+        [['Nothing, that is what a = v²/r predicts.', 'The radius is on the bottom, so a larger radius gives a smaller a.'],
+         ['Swap the speed and the radius in the formula.', 'The formula is right as a = v²/r. The mistake is somewhere in how you used it.']]),
+    },
+    units_check: {
+      label: 'Do the units work out?',
+      text: F => `Speed is in m/s and radius is in m, so v²/r has units (m/s)²/m = (m²/s²)/m = m/s². That is the unit of an acceleration. Here the speed stays constant at ${F.v} m/s and only the direction changes, and that change in direction is what the ${fmt(F.a)} m/s² measures. If your units come out as m²/s², you forgot to divide by r.`,
+      check: mc('When v is in m/s and r is in m, what are the units of v²/r?',
+        'm/s²',
+        [['m²/s²', 'That is v² alone. You still divide by r, which removes one meter.'],
+         ['m/s', 'That is a speed. v²/r has the seconds squared on the bottom.']]),
+    },
+    force_from_a: {
+      label: 'How does this connect to force?',
+      when: F => !!F.askF,
+      text: F => `Newton's second law says the net force equals mass times acceleration. For constant speed on a circle, a = v²/r, so the net force toward the center is F = mv²/r. Here a = ${F.v}²/${F.r} = ${fmt(F.a)} m/s² and m = ${F.m} kg, so F = ${F.m} × ${fmt(F.a)} = ${fmtSig(F.F, 2)} N. This is the total of the real forces toward the center, such as tension, and not an extra force.`,
+      check: mc(F => `A ${F.m} kg ball has a centripetal acceleration of ${fmt(F.a)} m/s². What is the net force on it toward the center?`,
+        F => `${fmtSig(F.F, 2)} N`,
+        [[F => `${fmt(F.a / F.m)} N`, 'That divides by the mass. Newton\'s second law is F = m·a, so multiply.'],
+         [F => `${fmt(F.a)} N`, 'That is the acceleration number. Multiply it by the mass to get the force.']]),
+    },
+  },
+
+  /* ---------------- Skill 3: period, frequency, rpm ---------------- */
+  per: {
+    what_is_T: {
+      label: 'What is a period?',
+      text: F => {
+        const lead = {
+          rpm: `At ${F.rpm} rpm, each turn takes ${fmt(F.T)} s.`,
+          ft: `${F.n} turns in ${F.t} s means each turn takes ${F.t}/${F.n} ${eqs(F.T)} ${fmt(F.T)} s.`,
+          vRpm: `At ${F.rpm} rpm, each turn takes 60/${F.rpm} ${eqs(F.T)} ${fmt(F.T)} s.`,
+        }[F.kind] || `Here the wheel goes around once every ${F.T} s, so T = ${F.T} s.`;
+        return `The period T is the time for one complete turn, measured in seconds. ${lead} A longer period means a slower spin. Frequency measures the same spin the other way round: how many turns happen per second.`;
+      },
+      check: mc('A fan takes more time to make one turn. What happens to its period T and its frequency f?',
+        'T gets bigger and f gets smaller.',
+        [['T gets smaller and f gets bigger.', 'That is the opposite. More time per turn means a longer period and fewer turns per second.'],
+         ['Both T and f get bigger.', 'They are flips of each other: when one goes up, the other goes down.']]),
+    },
+    why_inverse: {
+      label: 'Why are T and f flips of each other?',
+      text: F => `If one turn takes T seconds, then in 1 second you get 1/T turns. That is the meaning of frequency, so f = 1/T, and the other way round T = 1/f. Here T = ${fmt(F.T)} s, so f = 1/${fmt(F.T)} ${eqs(F.T, F.f)} ${fmt(F.f)} Hz. One hertz (Hz) means 1 turn per second.`,
+      check: mc(F => `A wheel spins at f = ${fmt(F.f)} Hz. If its frequency doubled to ${fmt(2 * F.f)} Hz, what would its period be?`,
+        F => `${fmt(F.T / 2)} s`,
+        [[F => `${fmt(2 * F.T)} s`, 'A higher frequency means less time per turn, so the period gets smaller, not bigger.'],
+         [F => `${fmt(F.T)} s`, 'The period has to change when the frequency changes, since T = 1/f.']]),
+    },
+    why_circumference: {
+      label: 'Why is one lap 2πr?',
+      when: F => F.r != null,
+      text: F => `One lap around the circle is the circumference. The number π is defined as the circumference divided by the diameter, so C = πd, and since the diameter is 2r, C = 2πr. Here r = ${F.r} m, so one lap is 2π(${F.r}) = ${piText(2 * F.r)} ${eqs(D2 * F.r)} ${fmt(D2 * F.r)} m. For a point on the edge of a spinning wheel, that is the distance it covers in one turn.`,
+      check: mc(F => `A point moves around a circle of radius ${F.r} m. How far does it travel in one full lap?`,
+        F => `${piText(2 * F.r)} m ≈ ${fmt(D2 * F.r)} m`,
+        [[F => `${piText(F.r)} m ≈ ${fmt(Math.PI * F.r)} m`, 'That is πr, half of a lap. The circumference is 2πr.'],
+         [F => `${fmt(2 * F.r)} m`, 'That is the diameter. A lap is the circumference, which includes the π.']]),
+    },
+    what_is_rpm: {
+      label: 'What does rpm mean?',
+      when: F => F.rpm != null,
+      text: F => `rpm stands for revolutions per minute, which means turns every 60 seconds. Here ${F.rpm} rpm means ${F.rpm} turns in 60 s. To get turns per second (Hz), divide by 60: ${F.rpm}/60 ${eqs(F.f)} ${fmt(F.f)} Hz. Each turn then takes T = 1/f ${eqs(F.T)} ${fmt(F.T)} s.`,
+      check: mc('Which is the correct conversion from rpm to hertz (turns per second)?',
+        'Divide by 60.',
+        [['Multiply by 60.', 'That would give turns per hour, not turns per second.'],
+         ['Divide by 360.', '360 is the number of degrees in a circle. It has nothing to do with converting minutes to seconds.']]),
+    },
+    why_v_eq: {
+      label: 'Why v = 2πr/T?',
+      when: F => F.r != null,
+      text: F => `Speed is distance divided by time. In one full turn the point travels one circumference, 2πr, and that takes one period T. So v = 2πr/T. Here r = ${F.r} m and T = ${fmt(F.T)} s, so v = 2π × ${F.r} / ${fmt(F.T)} ≈ ${fmt(F.v)} m/s. This is for a point moving at a steady speed around the circle.`,
+      check: mc('A point goes around a circle of radius r once every T seconds. Which expression gives its speed?',
+        '2πr/T',
+        [['2πr × T', 'Multiplying by T would make a longer period give a bigger speed, but it should give a smaller one.'],
+         ['πr/T', 'That uses half a lap. A full lap is 2πr.']]),
+    },
+    why_divide_60: {
+      label: 'Why divide by 60?',
+      when: F => F.rpm != null,
+      text: F => `rpm counts turns per minute, but frequency counts turns per second. One minute has 60 seconds, so turns per second is turns per minute divided by 60. Here ${F.rpm} turns per minute is ${F.rpm}/60 ${eqs(F.f)} ${fmt(F.f)} turns per second. Multiplying by 60 would instead give turns per hour.`,
+      check: mc(F => `A wheel spins at ${2 * F.rpm} rpm. What is its frequency?`,
+        F => `${fmt(2 * F.f)} Hz`,
+        [[F => `${2 * F.rpm} Hz`, 'That is the rpm number. Convert to turns per second by dividing by 60.'],
+         [F => `${fmt(2 * F.rpm * 60)} Hz`, 'That multiplies by 60 and gives turns per hour. Divide by 60 instead.']]),
+    },
+    what_is_hz: {
+      label: 'What does Hz mean?',
+      when: F => F.f != null && (F.kind === 'rpm' || F.kind === 'ft' || F.kind === 'vRpm'),
+      text: F => `One hertz (Hz) means 1 turn per second, so a frequency in Hz is turns divided by seconds. Here f = ${fmt(F.f)} Hz, so the wheel makes ${fmt(F.f)} turns each second on average. Its period is T = 1/f ${eqs(F.T)} ${fmt(F.T)} s per turn. The units tell you which is which: Hz is turns per second, and s is seconds per turn.`,
+      check: mc(F => `A wheel spins at a steady ${fmt(F.f)} Hz. How many turns does it make in 10 s?`,
+        F => `${fmt(10 * F.f)} turns`,
+        [[F => `${fmt(F.f / 10)} turns`, 'You need to multiply by the time, not divide. Turns = f × time.'],
+         [F => `${fmt(10 + F.f)} turns`, 'Frequency and time multiply. They are not added.']]),
+    },
+    why_divide_time: {
+      label: 'Why divide turns by time?',
+      when: F => F.kind === 'ft',
+      text: F => `Frequency is turns per second, so divide the number of turns by the time: f = ${F.n}/${F.t} ${eqs(F.f)} ${fmt(F.f)} Hz. Period is seconds per turn, so divide the time by the number of turns: T = ${F.t}/${F.n} ${eqs(F.T)} ${fmt(F.T)} s. These are two ways of describing the same spin, and they are flips of each other. This assumes the wheel spins at a steady rate, otherwise you get an average.`,
+      check: mc(F => `A wheel makes ${F.n} turns in ${F.t} s. If it keeps spinning at the same steady rate for ${2 * F.t} s, how many turns does it make?`,
+        F => `${2 * F.n}`,
+        [[F => `${F.n}`, 'A longer time means more turns at the same rate.'],
+         [F => `${fmt(F.n / 2)}`, 'More time means more turns, not fewer.']]),
+    },
+    speed_vs_period: {
+      label: 'Why does distance from the center matter?',
+      when: F => F.r != null,
+      text: F => `Every point on a rigid spinning wheel goes around once in the same time, so they all share the same period, T = ${fmt(F.T)} s. A point farther from the center travels a bigger circle in that time, so it must move faster. Speed is v = 2πr/T, so for a fixed T the speed is proportional to r. For example, a point at ${fmt(2 * F.r)} m, twice as far out, would move at 2 × ${fmt(F.v)} = ${fmt(2 * F.v)} m/s.`,
+      check: mc(F => `Two kids ride a merry-go-round. Kid A sits ${F.r} m from the center and kid B sits ${fmt(2 * F.r)} m from the center. Which statement is correct?`,
+        'They have the same period, but B moves faster.',
+        [['They have the same speed, but B has the longer period.', 'Both go around once per turn of the merry-go-round, so the period is the same. B covers a bigger circle in that time, so B is faster.'],
+         ['B moves slower because the circle is bigger.', 'B covers a bigger circle in the same time, so B moves faster.']]),
+    },
+    why_combine: {
+      label: 'Why combine two equations?',
+      when: F => F.kind === 'aT',
+      text: F => `You know the period but not the speed, and a = v²/r needs the speed. So replace v with 2πr/T. That gives a = (2πr/T)²/r = 4π²r²/(T²r) = 4π²r/T². Using π² ≈ 10, a ≈ 40r/T² = 40(${F.r})/${F.T}² = ${fmt(F.clean)} m/s². This is for constant speed on a circle.`,
+      check: mc('Which expression gives the centripetal acceleration when you know r and the period T?',
+        '4π²r/T²',
+        [['4π²r/T', 'The whole speed 2πr/T is squared, so the period is squared too.'],
+         ['2πr/T²', 'That is not squared enough. The factor 2π is squared as well, which gives 4π².']]),
+    },
+    check_answer: {
+      label: 'How can I check my answer?',
+      text: F => {
+        if (F.kind === 'rpm') return `Turn your answer back into rpm: f × 60 = ${fmt(F.f)} × 60 = ${F.rpm} rpm, which matches the problem. Also T × f should equal 1, because they are flips of each other: ${fmt(F.T)} × ${fmt(F.f)} = ${fmt(F.T * F.f)}. If a check fails, you probably flipped T and f or forgot to divide by 60.`;
+        if (F.kind === 'ft') return `Check the two quantities against each other: T × f = ${fmt(F.T)} × ${fmt(F.f)} = ${fmt(F.T * F.f)}, which should be 1. Then check against the data: f × t = ${fmt(F.f)} × ${F.t} = ${fmt(F.f * F.t)} turns, which should match the ${F.n} turns in the problem. If either check fails, you probably divided the wrong way round.`;
+        if (F.kind === 'vRpm') return `In one turn the spot should travel one circumference. Speed divided by frequency gives the distance per turn: ${fmt(F.v)}/${fmt(F.f)} ${eqs(F.v / F.f)} ${fmt(F.v / F.f)} m. That should equal 2πr = 2π(${F.r}) ≈ ${fmt(D2 * F.r)} m. If it does not, check for a missing 2π or a missing division by 60.`;
+        if (F.kind === 'aT') return `Find the speed first and use a = v²/r as a check. v = 2πr/T ≈ ${fmt(F.v)} m/s, so v²/r ≈ ${fmt(F.v * F.v / F.r)} m/s². That matches the exact value of 4π²r/T², and your answer of about ${fmt(F.clean)} m/s² should be within a couple of percent of it because of the π² ≈ 10 rounding.`;
+        return `Multiply your speed by the period and you should get one circumference: ${fmt(F.v)} × ${F.T} ${eqs(F.v * F.T)} ${fmt(F.v * F.T)} m. One lap is 2πr = 2π(${F.r}) ≈ ${fmt(D2 * F.r)} m, so the two should agree. If they do not, look for a missing 2π or a multiplication where you needed a division.`;
+      },
+      check: mc(F => (F.r != null && F.kind !== 'aT' ? 'You found the speed of a point on a wheel. Which test checks it?' : 'T is the period and f is the frequency of a spin. Which test checks that they agree?'),
+        F => (F.r != null && F.kind !== 'aT' ? 'Speed × period should equal one circumference, 2πr.' : 'T × f should equal 1.'),
+        [[F => (F.r != null && F.kind !== 'aT' ? 'Speed × period should equal the radius.' : 'T + f should equal 1.'), F => (F.r != null && F.kind !== 'aT' ? 'In one period the point goes once around, which is the circumference, not the radius.' : 'T and f are flips of each other, so they multiply to 1. They do not add to 1.')],
+         [F => (F.r != null && F.kind !== 'aT' ? 'Speed ÷ period should equal 2πr.' : 'T ÷ f should equal 1.'), F => (F.r != null && F.kind !== 'aT' ? 'Distance is speed times time, so multiply instead of divide.' : 'T and f are flips of each other, so T × f = 1. Dividing does not work.')]]),
+    },
+    units_check: {
+      label: 'Do the units work out?',
+      text: F => {
+        if (F.kind === 'rpm' || F.kind === 'ft') return `The period T is a time per turn, so it goes with seconds. The frequency f is turns per second, so it goes with hertz (Hz), which is the same as 1/s. This question asks for the ${F.askT ? 'period' : 'frequency'}, so the unit is ${F.askT ? 's' : 'Hz'}, and the answer is ${F.askT ? fmt(F.T) + ' s' : fmt(F.f) + ' Hz'}. Mixing them up is a common mistake: a period written in Hz is really a frequency in disguise.`;
+        if (F.kind === 'aT') return `The radius is in m and the period is in s, so 4π²r/T² has units m/s², which is an acceleration. The numbers 4 and π² have no units. Your answer of about ${fmt(F.clean)} m/s² says the velocity is changing at about that rate every second. If your units came out as m/s, the period was not squared.`;
+        return `The radius is in m and the period is in s, so 2πr/T has units m/s, which is a speed. The 2π is a plain number with no units. Your answer of ${fmt(F.v)} m/s says the point covers about ${fmt(F.v)} m every second. If you got meters alone you forgot to divide by time, and if you got m·s you multiplied by it.`;
+      },
+      check: mc(F => (F.kind === 'rpm' || F.kind === 'ft' ? (F.askT ? 'Which unit goes with the period of a spinning wheel?' : 'Which unit goes with the frequency of a spinning wheel?')
+          : F.kind === 'aT' ? 'If r is in m and T is in s, what are the units of 4π²r/T²?' : 'If r is in m and T is in s, what are the units of 2πr/T?'),
+        F => (F.kind === 'rpm' || F.kind === 'ft' ? (F.askT ? 's (seconds per turn)' : 'Hz (turns per second)') : F.kind === 'aT' ? 'm/s²' : 'm/s'),
+        [[F => (F.kind === 'rpm' || F.kind === 'ft' ? (F.askT ? 'Hz' : 's') : F.kind === 'aT' ? 'm/s' : 'm'),
+          F => (F.kind === 'rpm' || F.kind === 'ft' ? (F.askT ? 'Hz is turns per second, which is a frequency. The period is a time.' : 'Seconds measure the period. The frequency counts turns per second.') : F.kind === 'aT' ? 'That is a speed. The period is squared, so the seconds are squared too.' : 'That is a distance. Dividing by the period brings in 1/s.')],
+         [F => (F.kind === 'rpm' || F.kind === 'ft' ? 'm/s' : F.kind === 'aT' ? 'm/s³' : 'm/s²'),
+          F => (F.kind === 'rpm' || F.kind === 'ft' ? 'That is a speed. Period and frequency are about turns and time, not distance.' : F.kind === 'aT' ? 'The period is squared, so there are two factors of seconds on the bottom, not three.' : 'There is only one factor of T on the bottom, so one factor of seconds.')]]),
+    },
+    sense_check: {
+      label: 'Is my answer reasonable?',
+      when: F => F.r != null && F.kind !== 'aT',
+      text: F => `A quick estimate catches big mistakes. Since 2π is about 6.28, the speed should be about 6.28 times r/T. Here r/T = ${F.r}/${fmt(F.T)} ${eqs(F.r / F.T)} ${fmt(F.r / F.T)} m/s, so v ≈ 6.28 × ${fmt(F.r / F.T)} ≈ ${fmt(F.v)} m/s. If your answer is close to ${fmt(F.r / F.T)} instead, you left out the 2π.`,
+      check: mc(F => `For a wheel, r/T = ${fmt(F.r / F.T)} m/s. Roughly what should the speed 2πr/T be?`,
+        F => `about ${fmt(D2 * F.r / F.T)} m/s`,
+        [[F => `about ${fmt(F.r / F.T)} m/s`, 'That leaves out the factor of 2π. One lap is 2πr.'],
+         [F => `about ${fmt(F.r / F.T / D2)} m/s`, 'That divides by 2π, but the 2π multiplies.']]),
+    },
+    why_pi_ten: {
+      label: 'Why is π² ≈ 10 allowed?',
+      when: F => F.kind === 'aT',
+      text: F => `The number π is about 3.14159, so π² is about 9.87. That is within about 1.3% of 10, which is close enough for estimating without a calculator. Using 10 here gives ${fmt(F.clean)} m/s². The exact value is ${fmt(F.aExact)} m/s², so the two agree to within 2%. With a calculator, either is fine for this problem.`,
+      check: mc('Using π² ≈ 10 instead of 9.87 changes the answer in which way?',
+        'It makes it slightly too big, by about 1%.',
+        [['It makes it slightly too small, by about 1%.', '10 is larger than 9.87, so using 10 gives a slightly larger answer.'],
+         ['It makes no difference at all.', 'The numbers differ a little. The difference is small, about 1%, but it is not zero.']]),
+    },
+  },
+  /* ---------------- Skill 4: hill vs valley ---------------- */
+  hill: {
+    h_center: {
+      label: 'Which way is the center on a hill and in a valley?',
+      text: F => {
+        if (F.kind === 'hn') return F.hill
+          ? `Here the car is at the top of a hill. The road curves away below the car, so the center of the circle is below it and the net force points down. That net force is the sum of the real forces: gravity pulls down and the normal force from the road pushes up. This assumes steady speed along a circular arc and ignores friction and drag.`
+          : `Here the car is at the bottom of a valley. The road curves up on both sides, so the center of the circle is above the car and the net force points up. That net force is the sum of the real forces: the normal force from the road pushes up and gravity pulls down. This assumes steady speed along a circular arc and ignores friction and drag.`;
+        return `At the top of a hill the road curves away below the car, so the center is below it and the net force points down. At the bottom of a valley the center is above the car, so the net force points up. In both places the net force is the sum of gravity (down) and the normal force from the road (up), and it points to the center. This assumes steady speed along a circular arc and ignores friction and drag.`;
+      },
+      check: mc('A car drives over the top of a hill at steady speed. Which way does the net force on it point?',
+        'Down, toward the center of the curve.',
+        [['Up, because the road pushes up on the car.', 'The road does push up, but gravity pulls down harder, so the net force is down toward the center.'],
+         ['There is no net force, because the car stays on the road.', 'The car is moving along a curve, so it is accelerating toward the center. That needs a net force.']]),
+    },
+    h_net_not_extra: {
+      label: 'Is mv²/r an extra force?',
+      when: F => F.Fn != null,
+      text: F => `The quantity mv²/r is not an extra force. It is the size the net force has to have. Here m = ${F.m} kg, v = ${F.v} m/s and r = ${F.r} m, so mv²/r = ${F.m} × ${F.v}²/${F.r} = ${fmt(F.Fn)} N. The only real forces are gravity, mg = ${fmt(F.mg)} N, and the normal force N, and there is not an extra centripetal force arrow: gravity and N together add up to ${fmt(F.Fn)} N toward the center.`,
+      check: mc('Which forces appear on the free-body diagram of a car going over a hill?',
+        'Gravity (down) and the normal force from the road (up).',
+        [['Gravity, the normal force, and a separate centripetal force.', 'Centripetal force is the name for the net force toward the center, not an extra force. Only gravity and the normal force act here.'],
+         ['Gravity, the normal force, and an outward centrifugal force.', 'No outward force acts on the car. The feeling of being pushed outward comes from inertia.']]),
+    },
+    h_lighter: {
+      label: 'Why do I feel lighter on a hill and heavier in a valley?',
+      when: F => F.kind === 'hn' || F.kind === 'hcmp',
+      text: F => {
+        const o = hillOwn(F);
+        if (F.asks === 'net') return `The question is about the net force, not N. The net force is mv²/r = ${F.m} × ${F.v}²/${F.r} = ${fmt(F.Fn)} N, the same size on the hill and in the valley. On a hill N = mg − mv²/r, and N cannot be negative, so mv²/r must be less than mg, or equal to mg only at liftoff where N = 0. Here ${fmt(F.Fn)} N < ${fmt(F.mg)} N, so the car stays on the road. What riders feel as weight is N, which on the hill is ${fmt(F.Nh)} N.`;
+        return o.hill
+          ? `What you feel as your weight is the normal force pushing up on you. At the top of a hill the net force points down, so mg has to be bigger than N. Here N = mg − mv²/r = ${fmt(F.mg)} − ${fmt(F.Fn)} = ${fmt(o.N)} N, which is less than mg = ${fmt(F.mg)} N. So riders feel lighter, but not weightless, because N is not zero.`
+          : `What you feel as your weight is the normal force pushing up on you. At the bottom of a valley the net force points up, so N has to be bigger than mg. Here N = mg + mv²/r = ${fmt(F.mg)} + ${fmt(F.Fn)} = ${fmt(o.N)} N, which is more than mg = ${fmt(F.mg)} N. So riders feel heavier, pressed into the seat.`;
+      },
+      check: mc(F => (F.asks === 'net' ? 'On a hill, how does the net force mv²/r compare with the weight mg?' : (() => { const o = hillOwn(F); return `${o.hill ? 'At the top of the hill' : 'At the bottom of the valley'}, N = ${fmt(o.N)} N and mg = ${fmt(F.mg)} N. How do the riders feel?`; })()),
+        F => (F.asks === 'net' ? 'It is less than mg, or equal to mg only at liftoff, because N cannot be negative.' : hillOwn(F).hill ? 'Lighter than usual, because N is less than mg.' : 'Heavier than usual, because N is more than mg.'),
+        [[F => (F.asks === 'net' ? 'It can be any size, even more than mg.' : hillOwn(F).hill ? 'Heavier than usual, because N is more than mg.' : 'Lighter than usual, because N is less than mg.'), F => (F.asks === 'net' ? 'On a hill N = mg − mv²/r. If mv²/r were more than mg, N would be negative, and a road cannot pull.' : hillOwn(F).hill ? 'N is smaller than mg here, so the seat pushes up less than your weight.' : 'N is bigger than mg here, so the seat pushes up more than your weight.')],
+         [F => (F.asks === 'net' ? 'It is always more than mg.' : 'Weightless, because the car is moving in a circle.'), F => (F.asks === 'net' ? 'Then N would be negative. On a hill mv²/r is at most mg.' : `Weightless would need N = 0, and here N = ${fmt(hillOwn(F).N)} N.`)]]),
+    },
+    h_liftoff: {
+      label: 'What does N = 0 mean?',
+      when: F => F.kind === 'hmax',
+      text: F => `N is the push of the road on the car. When N = 0 the road is no longer pushing at all, so the car is just about to lose contact at the top of the hill. At that moment gravity alone supplies the net force toward the center, so mg = mv²/r. Here r = ${F.r} m, so that happens at v = √(gr) = √(${g} × ${F.r}) = ${F.v} m/s. This is the one case where the rider would feel weightless, and at any slower speed N is greater than zero.`,
+      check: mc('A car goes over a hill top. What is true at the speed where it just loses contact with the road?',
+        'N = 0, and gravity alone supplies the net force toward the center.',
+        [['N = mg, so the net force is zero.', 'If N = mg the net force is zero, which is straight-line motion. Over a curve the net force is mv²/r.'],
+         ['N = mv²/r.', 'The net force is mg − N, not N. At liftoff N is zero.']]),
+    },
+    h_why_sign_hill: {
+      label: 'Why mg − N on a hill?',
+      when: F => (F.kind === 'hn' && F.hill) || F.kind === 'hcmp',
+      text: F => `At the top of a hill the center is below, so toward the center means down. Gravity mg points down and counts as positive, and the normal force N points up and counts as negative. The net force toward the center is mg − N, and it equals mv²/r, so N = mg − mv²/r. Here that is ${fmt(F.mg)} − ${fmt(F.Fn)} = ${fmt(hillOwn(F).N)} N.`,
+      check: mc('At the top of a hill, which equation is correct for a car moving along a circular arc?',
+        'mg − N = mv²/r',
+        [['N − mg = mv²/r', 'That is the valley equation. On a hill the center is below, so gravity is the larger force and mg − N is the net force.'],
+         ['mg + N = mv²/r', 'N points up, opposite to gravity, so it subtracts from mg rather than adding.']]),
+    },
+    h_why_sign_valley: {
+      label: 'Why N − mg in a valley?',
+      when: F => (F.kind === 'hn' && !F.hill) || F.kind === 'hcmp',
+      text: F => `At the bottom of a valley the center is above, so toward the center means up. The normal force N points up and counts as positive, and gravity mg points down and counts as negative. The net force toward the center is N − mg, and it equals mv²/r, so N = mg + mv²/r. Here that is ${fmt(F.mg)} + ${fmt(F.Fn)} = ${fmt(F.kind === 'hn' ? F.N : F.Nv)} N.`,
+      check: mc('At the bottom of a valley, which equation is correct for a car moving along a circular arc?',
+        'N − mg = mv²/r',
+        [['mg − N = mv²/r', 'That is the hill equation. In a valley the center is above, so N is the larger force and N − mg is the net force.'],
+         ['N + mg = mv²/r', 'Gravity points down, opposite to the net force, so it subtracts from N rather than adding.']]),
+    },
+    h_mv2: {
+      label: 'How do I get mv²/r?',
+      when: F => F.kind === 'hn' || F.kind === 'hcmp',
+      text: F => `First find the acceleration, a = v²/r = ${F.v}²/${F.r} = ${F.a} m/s². Then the net force is m times a: ${F.m} × ${F.a} = ${fmt(F.Fn)} N. Compare it with the weight mg = ${F.m} × ${g} = ${fmt(F.mg)} N, using g = ${g} m/s². Every force here is in newtons, so you can add and subtract them directly.`,
+      check: mc(F => `A ${F.m} kg car has an acceleration of ${F.a} m/s² toward the center. What net force does that need?`,
+        F => `${fmt(F.Fn)} N`,
+        [[F => `${F.a} N`, 'That is the acceleration number. Multiply it by the mass: F = m·a.'],
+         [F => `${fmt(F.m + F.a)} N`, 'Mass and acceleration multiply, they are not added.'],
+         [F => `${fmt(F.m / F.a)} N`, 'Multiply the mass by the acceleration. Do not divide.'],
+         [F => `${fmt(F.m * (F.a + g))} N`, 'That adds g to the acceleration. The net force toward the center is m times a alone, and gravity is already one of the forces in it.']]),
+    },
+    h_compare: {
+      label: 'Do I need exact numbers to compare?',
+      when: F => F.kind === 'hcmp',
+      text: F => (F.asks === 'net'
+        ? `Often you do not need exact numbers. The net force is mv²/r = ${fmt(F.Fn)} N at both places, because m, v and r are the same, and only its direction flips. On the hill N = mg − mv²/r cannot be negative, so mv²/r must be less than mg, or equal to mg only at liftoff where N = 0. Here ${fmt(F.Fn)} N < ${fmt(F.mg)} N. In the valley N = mg + mv²/r, so there is no such limit.`
+        : `Often you do not. Gravity pulls down with mg. At the top of a hill N = mg − mv²/r is smaller than mg because mv²/r is positive, and at the bottom of a valley N = mg + mv²/r is bigger. So for the same speed and radius, N on the hill is less than mg, which is less than N in the valley. Here that is ${fmt(F.Nh)} N < ${fmt(F.mg)} N < ${fmt(F.Nv)} N.`),
+      check: mc(F => (F.asks === 'net' ? 'On a hill, how does the net force mv²/r compare with the weight mg?' : 'A car goes at steady speed over a hill top and through a valley bottom of the same radius. Where is the normal force larger?'),
+        F => (F.asks === 'net' ? 'It is less than mg, or equal to mg only at liftoff, because N cannot be negative.' : 'In the valley, because the net force points up there and N has to be more than mg.'),
+        [[F => (F.asks === 'net' ? 'It can be any size, even more than mg.' : 'On the hill, because the car is higher up.'), F => (F.asks === 'net' ? 'On a hill N = mg − mv²/r. If mv²/r were more than mg, N would be negative, and a road cannot pull.' : 'Height does not matter. What matters is which way the net force points.')],
+         [F => (F.asks === 'net' ? 'It is always more than mg.' : 'They are equal, because speed and radius are the same.'), F => (F.asks === 'net' ? 'Then N would be negative. On a hill mv²/r is at most mg.' : 'The net force has the same size, but N differs: N = mg − mv²/r on the hill and mg + mv²/r in the valley.')]]),
+    },
+    h_mass_cancel: {
+      label: 'Why does the mass cancel?',
+      when: F => F.kind === 'hmax',
+      text: F => `At the moment of liftoff N = 0, so mg = mv²/r. The mass m appears on both sides, so it cancels and leaves g = v²/r. That means the liftoff speed does not depend on the mass of the car. Solving for the speed gives v = √(gr).`,
+      check: mc('A heavy truck and a light car go over the same hill top. Which one first loses contact with the road as they speed up?',
+        'Neither one first: both lose contact at the same speed, √(gr).',
+        [['The heavy truck, because gravity pulls harder on it.', 'Gravity pulls harder, but the truck also needs more net force for the same circle. The mass cancels.'],
+         ['The light car, because it has less weight pushing it down.', 'The truck and the car need the same acceleration v²/r, and both have gravity supplying g. The mass cancels.']]),
+    },
+    h_sqrt_gr: {
+      label: 'Why take a square root?',
+      when: F => F.kind === 'hmax',
+      text: F => `The equation gives v² = gr = ${g} × ${F.r} = ${fmt(g * F.r)} m²/s², not v itself. The speed is the positive number whose square is ${fmt(g * F.r)}, so v = √${fmt(g * F.r)} = ${F.v} m/s. The units agree too, because the square root of m²/s² is m/s.`,
+      check: mc(F => `For a different hill, v² = ${fmt(g * F.r)} m²/s². What is v?`,
+        F => `${F.v} m/s`,
+        [[F => `${fmt(g * F.r)} m/s`, 'That is v². Take the square root.'],
+         [F => `${fmt(g * F.r / 2)} m/s`, 'Dividing by 2 is not the same as taking a square root.'],
+         [F => `${fmt(F.r)} m/s`, 'That is the radius. Multiply by g and take the square root.']]),
+    },
+    h_check_N: {
+      label: 'How can I check my answer?',
+      text: F => {
+        if (F.kind === 'hn') return `Put the answer back in: N ${F.hill ? '+' : '−'} mv²/r should equal mg. Here ${fmt(F.N)} ${F.hill ? '+' : '−'} ${fmt(F.Fn)} = ${fmt(F.mg)} N, which matches mg = ${fmt(F.mg)} N. Then check the size: on a hill N must be less than mg, and in a valley N must be more than mg. If your answer is on the wrong side of ${fmt(F.mg)} N, you swapped the sign.`;
+        if (F.kind === 'hcmp') return `Whatever you compare, the hill value of N must be below mg and the valley value above it: ${fmt(F.Nh)} < ${fmt(F.mg)} < ${fmt(F.Nv)}. The net force has the same size at both places, ${fmt(F.Fn)} N, and so does the acceleration, ${F.a} m/s². Only the direction flips, down on the hill and up in the valley. If a comparison gives a different result, recheck the signs.`;
+        return `Put the speed back in: mv²/r should equal mg, so v²/r should equal g. Here v²/r = ${F.v}²/${F.r} = ${F.v * F.v}/${F.r} = ${fmt(F.v * F.v / F.r)} m/s², which is g = ${g} m/s². A bigger radius should give a bigger speed, since v = √(gr) grows with r. If your speed is the same for every radius, the radius was left out.`;
+      },
+      check: mc(F => {
+          if (F.kind === 'hn') return `A student gets N = ${fmt(F.hill ? F.mg + F.Fn : F.mg - F.Fn)} N for a car ${F.hill ? 'at the top of a hill' : 'at the bottom of a valley'}, where mg = ${fmt(F.mg)} N. How can you tell it is wrong?`;
+          if (F.kind === 'hcmp') return 'Which ordering of normal forces is right for a car at steady speed?';
+          return 'At liftoff over a hill, v²/r should equal which quantity?';
+        },
+        F => {
+          if (F.kind === 'hn') return F.hill ? 'On a hill N must be less than mg, and that answer is bigger than mg.' : 'In a valley N must be more than mg, and that answer is smaller than mg.';
+          if (F.kind === 'hcmp') return 'N on the hill < mg < N in the valley';
+          return 'g';
+        },
+        [[F => (F.kind === 'hn' ? 'It is fine, because N can be anything.' : F.kind === 'hcmp' ? 'N in the valley < mg < N on the hill' : 'mg'),
+          F => (F.kind === 'hn' ? 'N is fixed by the forces: N = mg − mv²/r on a hill and mg + mv²/r in a valley.' : F.kind === 'hcmp' ? 'The signs are swapped. N is smaller than mg on a hill and bigger than mg in a valley.' : 'mg is a force in newtons. v²/r is an acceleration.')],
+         [F => (F.kind === 'hn' ? 'N must always equal mg.' : F.kind === 'hcmp' ? 'N is equal to mg in both places.' : '2g'),
+          F => (F.kind === 'hn' ? 'N equals mg only on straight, level road. On a curve the net force is not zero.' : F.kind === 'hcmp' ? 'On a curve the net force is mv²/r, not zero, so N is not equal to mg.' : 'There is no factor of 2: mg = mv²/r gives v²/r = g.')]]),
+    },
+    h_units: {
+      label: 'Do the units work out?',
+      text: F => (F.kind === 'hmax'
+        ? `Here g has units of m/s² and r has units of m, so gr has units of m²/s². Its square root has units of m/s, which is a speed. That is what the question asks for. If your answer is in m²/s², you forgot the square root.`
+        : `Weight mg is kg × m/s², which is a newton. The net force mv²/r is kg × (m/s)²/m = kg·m/s², also newtons. Since both are forces in newtons, you can add and subtract them to get N. If your answer is in m/s² or kg, you stopped before multiplying by the mass.`),
+      check: mc(F => (F.kind === 'hmax' ? 'If g is in m/s² and r is in m, what are the units of gr?' : 'If m is in kg, v in m/s and r in m, what are the units of mv²/r?'),
+        F => (F.kind === 'hmax' ? 'm²/s²' : 'N (kg·m/s²)'),
+        [[F => (F.kind === 'hmax' ? 'm/s' : 'm/s²'), F => (F.kind === 'hmax' ? 'That would be after the square root. gr alone is m²/s².' : 'That is v²/r alone. You still multiply by the mass.')],
+         [F => (F.kind === 'hmax' ? 'm/s²' : 'kg·m²/s²'), F => (F.kind === 'hmax' ? 'That is g by itself. Multiplying by r adds a factor of meters.' : 'That is mv², which still needs to be divided by r.')]]),
+    },
+    h_not_weightless: {
+      label: 'Would the rider feel weightless?',
+      when: F => F.kind === 'hn' || F.kind === 'hcmp',
+      text: F => {
+        const loc = F.loc, Nh = F.kind === 'hn' ? F.N : F.Nh, Nv = F.kind === 'hn' ? F.N : F.Nv;
+        if (loc === 'hill') return `A weightless feeling needs N = 0. On a hill the net force points down, so N = mg − mv²/r = ${fmt(F.mg)} − ${fmt(F.Fn)} = ${fmt(Nh)} N, which is less than mg but not zero. So the rider feels lighter, not weightless. N would reach 0 only at v = √(gr) = √(${g} × ${F.r}) = ${fmt(F.vLift)} m/s, and the car goes ${F.v} m/s, which is below that.`;
+        if (loc === 'valley') return `In a valley the net force points up, so N = mg + mv²/r = ${fmt(F.mg)} + ${fmt(F.Fn)} = ${fmt(Nv)} N, which is more than mg. So the rider feels heavier. Since mv²/r is never negative, N can never drop to 0 here, and the rider is never weightless in a valley, at any speed.`;
+        return `On a hill N = mg − mv²/r = ${fmt(F.mg)} − ${fmt(F.Fn)} = ${fmt(Nh)} N, which is less than mg but not zero, so the rider feels lighter but not weightless. N would reach 0 only at v = √(gr) = ${fmt(F.vLift)} m/s. In a valley N = mg + mv²/r = ${fmt(Nv)} N, which is more than mg, so the rider feels heavier. A rider is never weightless in a valley, and on a hill only if N = 0.`;
+      },
+      check: mc(F => (F.loc === 'valley' ? 'A car goes through the bottom of a valley. Can the rider ever feel weightless there?' : 'A rider goes over a hill top. When does the rider feel weightless?'),
+        F => (F.loc === 'valley' ? 'No, because N = mg + mv²/r is always more than mg.' : 'When N = 0, so gravity alone supplies the net force.'),
+        [[F => (F.loc === 'valley' ? 'Yes, at a high enough speed.' : 'Whenever the car is moving in a circle.'), F => (F.loc === 'valley' ? 'A higher speed makes mv²/r bigger, so N gets bigger, not smaller.' : 'Moving in a circle only means the net force is mv²/r. N is usually not zero.')],
+         [F => (F.loc === 'valley' ? 'Yes, when N = 0.' : 'When N = mg.'), F => (F.loc === 'valley' ? 'N = mg + mv²/r cannot be 0, because both terms are positive.' : 'If N = mg the net force is zero, so the car is moving straight, and the rider feels the full weight.')]]),
+    },
+  },
+
+  /* ---------------- Skill 5: friction on a flat curve ---------------- */
+  fric: {
+    f_supplies: {
+      label: 'What supplies the net force toward the center?',
+      text: F => `On a flat, level curve only three forces act on the car if you ignore air drag: gravity, the normal force and friction from the road. Gravity and the normal force are vertical and cancel each other. That leaves friction as the only force pointing sideways, toward the center of the curve. So the net force toward the center is the friction force, and it has to equal mv²/r.`,
+      check: mc('A car goes around a flat, level curve at steady speed. Which force supplies the net force toward the center?',
+        'Static friction from the road on the tires.',
+        [['The normal force from the road.', 'On a flat road the normal force points straight up and cancels gravity. It has no part toward the center.'],
+         ['The engine pushing the car inward.', 'The engine drives the car along its path. The inward push comes from friction on the tires.']]),
+    },
+    f_static: {
+      label: 'Why static friction and not kinetic?',
+      text: F => `The part of a rolling tire that touches the road is not sliding along the road at that instant. Friction between surfaces that are not sliding on each other is static friction. It can adjust its size up to a maximum value. If the tires start to skid, the friction becomes kinetic, which is usually smaller than the maximum static friction.`,
+      check: mc('Why is the friction that holds a turning car on the road called static friction?',
+        'The tire patch touching the road is rolling, not sliding, so the surfaces are not slipping on each other.',
+        [['Because the car is not moving.', 'The car is moving. What matters is that the tire patch is not sliding along the road.'],
+         ['Because static friction is always bigger than gravity.', 'Static friction has nothing to do with the size of gravity. It is the friction between surfaces that are not slipping.']]),
+    },
+    f_max: {
+      label: 'Why is the maximum friction μmg?',
+      text: F => `On a level road the road pushes up with N = mg, because the car has no vertical acceleration. Static friction can be any size up to a maximum of μ times N, so the most friction available is μmg. The question asks for the limit, which is the case where the friction the turn needs, mv²/r, just equals μmg. ${F.kind === 'vmax' ? `Here μ = ${fmt(F.mu)}, so the road can supply up to ${fmt(F.mu)} times the car's weight sideways.` : `Here the smallest μ that works is ${fmt(F.mu)}, so the road must be able to supply at least ${fmt(F.mu)} times the car's weight sideways.`}`,
+      check: mc('On a level road, what is the largest friction force the road can supply to a car of mass m?',
+        'μmg',
+        [['μm', 'The normal force N = mg is missing. Friction is at most μN, and N = mg here.'],
+         ['μg', 'That is not a force. Multiply by the mass to get μmg.']]),
+    },
+    f_slide: {
+      label: 'What happens if friction is not enough?',
+      text: F => `If the friction available, μmg, is less than the force the turn needs, mv²/r, the car cannot follow the curve. It does not fly straight outward. It keeps moving roughly along its straight-line velocity while the road curves away, so it ends up outside the curve. ${F.kind === 'vmax' ? `Here any speed above ${F.v} m/s (${fmt(F.kmh)} km/h) would need more friction than μ = ${fmt(F.mu)} can provide.` : `Here the car needs μ of at least ${fmt(F.mu)}, so on a road with a smaller μ it would skid.`}`,
+      check: mc('A car enters a curve too fast for the friction available and starts to skid. How does it move?',
+        'Roughly in a straight line along its velocity, so it ends up outside the curve.',
+        [['Straight outward, away from the center.', 'Moving outward would need an outward force. The car keeps its velocity, which is along the path.'],
+         ['It keeps following the curve.', 'Following the curve needs a net force toward the center of at least mv²/r, and the friction cannot supply it.']]),
+    },
+    f_mass_cancel: {
+      label: 'Why does the mass cancel?',
+      text: F => `The friction limit is μmg and the force needed is mv²/r. The mass m appears in both, so it cancels and leaves μg = v²/r. That means the limit does not depend on the mass of the car, as long as the tires and the road are the same. ${F.kind === 'vmax' ? `Here v² = μgr = ${fmt(F.mu)} × ${g} × ${F.r} = ${fmt(F.v * F.v)}, so v = ${F.v} m/s.` : `Here v² = ${F.v * F.v} and rg = ${F.r} × ${g} = ${F.r * g}, so μ = ${F.v * F.v}/${F.r * g} = ${fmt(F.mu)}.`}`,
+      check: mc('Two cars have identical tires and take the same flat curve. One is twice as heavy. How do their maximum speeds compare?',
+        'They are the same, because the mass cancels.',
+        [['The heavier car has the lower maximum speed.', 'The heavier car needs more force, but its weight gives it more friction too. The two changes cancel.'],
+         ['The heavier car has the higher maximum speed.', 'More weight gives more friction, but it also takes more force to turn it. The mass cancels.']]),
+    },
+    f_solve_mu: {
+      label: 'How do I solve for μ?',
+      when: F => F.kind !== 'vmax',
+      text: F => `Start with μmg = mv²/r and divide both sides by mg. The m cancels and you are left with μ = v²/(rg). Here v = ${F.v} m/s, r = ${F.r} m and g = ${g} m/s², so μ = ${F.v}²/(${F.r} × ${g}) = ${F.v * F.v}/${F.r * g} = ${F.kind === 'muSig' ? fmtSig(F.mu, 2) : fmt(F.mu)}. This is the smallest μ that works, so it is the minimum coefficient.`,
+      check: mc('Starting from μmg = mv²/r and cancelling m, which expression gives μ?',
+        'v²/(rg)',
+        [['v²/r', 'That is the acceleration. You still divide by g.'],
+         ['rg/v²', 'That is flipped. v² goes on top.']]),
+    },
+    f_solve_v: {
+      label: 'Why the square root?',
+      when: F => F.kind === 'vmax',
+      text: F => `Start with μmg = mv²/r and cancel m to get μg = v²/r. Multiply both sides by r to get v² = μgr. Then take the square root: v = √(μgr) = √(${fmt(F.mu)} × ${g} × ${F.r}) = √${fmt(F.v * F.v)} = ${F.v} m/s. A square root is needed because the equation gives v², not v.`,
+      check: mc('Starting from μmg = mv²/r, which expression gives the maximum speed?',
+        'v = √(μgr)',
+        [['v = μgr', 'That is v². You still need the square root.'],
+         ['v = √(μr/g)', 'The g multiplies. It does not divide.']]),
+    },
+    f_kmh: {
+      label: 'Why divide km/h by 3.6?',
+      when: F => F.kind === 'muKmh' || (F.kind === 'vmax' && F.inKmh),
+      text: F => `Speeds in these formulas must be in m/s. One kilometer is 1000 m and one hour is 3600 s, so 1 km/h = 1000/3600 m/s = 1/3.6 m/s. ${F.kind === 'muKmh' ? `Here ${F.kmh} km/h ÷ 3.6 = ${F.v} m/s.` : `Here the speed ${F.v} m/s × 3.6 = ${fmt(F.kmh)} km/h.`} To go the other way, from m/s to km/h, multiply by 3.6.`,
+      check: mc(F => `A car travels at ${2 * F.kmh} km/h. What is that in m/s?`,
+        F => `${fmt(2 * F.v)} m/s`,
+        [[F => `${fmt(2 * F.kmh * 3.6)} m/s`, 'That multiplies by 3.6. To get m/s from km/h you divide by 3.6.'],
+         [F => `${fmt(2 * F.kmh)} m/s`, 'That keeps the km/h number. It needs converting.']]),
+    },
+    f_check: {
+      label: 'How can I check my answer?',
+      text: F => (F.kind === 'vmax'
+        ? `Put the speed back into the limiting condition: at the maximum speed, v²/(μr) should equal g. Here ${F.v}²/(${fmt(F.mu)} × ${F.r}) = ${F.v * F.v}/${fmt(F.mu * F.r)} = ${fmt(F.v * F.v / (F.mu * F.r))} m/s², which is g = ${g} m/s². If it does not come out to g, recheck the square root.`
+        : `Put μ back into the limiting condition: at the smallest μ that works, v²/(μr) should equal g. Here ${F.v}²/(${fmt(F.mu)} × ${F.r}) = ${F.v * F.v}/${fmt(F.mu * F.r)} = ${fmt(F.v * F.v / (F.mu * F.r))} m/s², which is g = ${g} m/s². If it does not come out to g, recheck the algebra.`),
+      check: mc('You found the minimum μ for a curve. Which test checks it?',
+        'v²/(μr) should equal g.',
+        [['v·μ/r should equal g.', 'That does not have the right units to be an acceleration, and v must be squared.'],
+         ['μr/v² should equal g.', 'That is flipped. It equals 1/g.']]),
+    },
+    f_sense: {
+      label: 'Does the answer make sense?',
+      text: F => (F.kind === 'vmax'
+        ? `More friction means a higher safe speed, but only through a square root. If μ were 4 times as big, ${fmt(4 * F.mu)}, the limit would be ${fmt(2 * F.v)} m/s, only 2 times the present ${F.v} m/s. A tighter curve or a slipperier road lowers the limit.`
+        : `A faster car or a tighter curve both need more friction. If the speed doubled to ${fmt(2 * F.v)} m/s on the same curve, v² would be 2² = 4 times as big, so the needed μ would be ${fmt(4 * F.mu)} instead of ${fmt(F.mu)}. That is why speed matters so much on a curve.`),
+      check: mc(F => (F.kind === 'vmax' ? `If the road were 4 times as grippy, μ = ${fmt(4 * F.mu)}, what would the maximum speed be?` : `On the same curve the car goes twice as fast, ${fmt(2 * F.v)} m/s. What μ is needed?`),
+        F => (F.kind === 'vmax' ? `${fmt(2 * F.v)} m/s` : `${fmt(4 * F.mu)}`),
+        [[F => (F.kind === 'vmax' ? `${fmt(4 * F.v)} m/s` : `${fmt(2 * F.mu)}`), F => (F.kind === 'vmax' ? 'The speed goes as the square root of μ, so 4 times the grip gives only 2 times the speed.' : 'Speed is squared in μ = v²/(rg), so doubling the speed makes μ four times as big.')],
+         [F => (F.kind === 'vmax' ? `${fmt(F.v / 2)} m/s` : `${fmt(F.mu / 2)}`), F => (F.kind === 'vmax' ? 'More grip gives a higher safe speed, not a lower one.' : 'A faster car needs more friction, not less.')]]),
+    },
+    f_units: {
+      label: 'Do the units work out?',
+      text: F => (F.kind === 'vmax'
+        ? `The coefficient μ has no unit, g is in m/s² and r is in m, so μgr has units of m²/s². Its square root has units of m/s, which is a speed. ${F.inKmh ? `The question wants km/h, so multiply by 3.6 to get ${fmt(F.kmh)} km/h.` : 'The question wants m/s, so no conversion is needed.'} If you get m²/s², you forgot the square root.`
+        : `The coefficient μ is the friction force divided by the normal force. Both are in newtons, so the unit cancels and μ has no unit. You can see it in v²/(rg) too: (m²/s²) divided by (m × m/s²) is 1. So the answer ${F.kind === 'muSig' ? fmtSig(F.mu, 2) : fmt(F.mu)} is just a number.`),
+      check: mc(F => (F.kind === 'vmax' ? 'What are the units of μgr when g is in m/s² and r is in m?' : 'What is the unit of the coefficient of static friction μ?'),
+        F => (F.kind === 'vmax' ? 'm²/s²' : 'No unit'),
+        [[F => (F.kind === 'vmax' ? 'm/s' : 'N'), F => (F.kind === 'vmax' ? 'That is after the square root. μgr alone is m²/s².' : 'μ is a ratio of two forces, so the newtons cancel.')],
+         [F => (F.kind === 'vmax' ? 'm/s²' : 'm/s²'), F => (F.kind === 'vmax' ? 'That is g alone. Multiplying by r adds meters.' : 'μ is a ratio of two forces, not an acceleration.')]]),
+    },
+  },
+
+  /* ---------------- Skill 6: vertical circle ---------------- */
+  vert: {
+    v_center: {
+      label: 'Which way is the center at the top and the bottom?',
+      text: F => {
+        if (F.kind === 'mintop') return `At the top of a vertical circle the center is below, so the net force points down. Gravity points down too, so at the top gravity helps supply the net force. At the slowest possible speed it supplies all of it, and the ${F.coaster ? 'track' : 'string'} adds nothing.`;
+        const obj = F.kind === 'tens' ? 'ball' : 'rider', other = F.kind === 'tens' ? 'the tension in the string' : 'the normal force from the seat';
+        return F.top
+          ? `At the top of the circle the center is below the ${obj}, so the net force points down. Gravity points down too, so gravity helps supply the net force. ${F.kind === 'tens' ? 'The string pulls down as well, and together they equal mv²/r.' : 'The seat pushes up with N, and mg − N equals ma.'} This assumes a circular path at the speed given.`
+          : `At the bottom of the circle the center is above the ${obj}, so the net force points up. Gravity points down, away from the center, so gravity works against the net force. ${F.kind === 'tens' ? 'The string pulls up and has to beat gravity: T − mg equals mv²/r.' : 'The seat pushes up with N, and N − mg equals ma.'} This assumes a circular path at the speed given.`;
+      },
+      check: mc('At the very top of a vertical circle, which way does the net force on the object point?',
+        'Down, toward the center of the circle.',
+        [['Up, because the string or seat holds the object up.', 'At the top the center is below the object, so the net force points down.'],
+         ['There is no net force at the top.', 'The object is still moving along a circle, so there is always a net force toward the center.']]),
+    },
+    v_net_not_extra: {
+      label: 'Is there a separate centripetal force?',
+      when: F => F.kind === 'tens' || F.kind === 'fer',
+      text: F => (F.kind === 'tens'
+        ? `The only forces on the ball are gravity and the tension in the string. The net force toward the center is their sum, taken along the line to the center, and it equals mv²/r = ${F.m} × ${F.v}²/${F.r} = ${fmt(F.Fn)} N. There is not an extra centripetal force arrow. ${F.top ? 'At the top both gravity and the tension point toward the center.' : 'At the bottom the tension points toward the center and gravity points away from it.'}`
+        : `The only forces on the rider are gravity and the normal force from the seat. Their sum toward the center must equal ma = ${F.m} × ${fmt(F.aClean)} ${eqs(F.m * F.aClean)} ${fmt(F.m * F.aClean)} N. There is not an extra centripetal force arrow. ${F.top ? 'At the top gravity points toward the center and N points away from it.' : 'At the bottom N points toward the center and gravity points away from it.'}`),
+      check: mc(F => (F.kind === 'tens' ? `Which forces act on a ball at the ${F.top ? 'top' : 'bottom'} of a vertical circle on a string?` : `Which forces act on a rider at the ${F.top ? 'top' : 'bottom'} of a Ferris wheel?`),
+        F => (F.kind === 'tens' ? (F.top ? 'Gravity and the tension, both pointing down.' : 'Gravity (down) and the tension (up).') : 'Gravity (down) and the normal force from the seat (up).'),
+        [[F => (F.kind === 'tens' ? `Gravity, the tension, and a separate centripetal force pointing ${F.top ? 'down' : 'up'}.` : 'Gravity, the normal force from the seat, and a separate centripetal force.'), 'Centripetal force is the name for the net force toward the center. It is not an extra force.'],
+         [F => (F.kind === 'tens' ? 'Gravity and an outward force from the circular motion.' : 'Gravity, the normal force, and an outward centrifugal force.'), 'No outward force acts on the object. Only the real forces do.']]),
+    },
+    v_one_way: {
+      label: 'Why can T or N never be negative?',
+      text: F => {
+        if (F.kind === 'mintop') return F.coaster
+          ? `A track can push the car but it cannot pull, so the normal force can never be negative. The smallest possible value is N = 0, where the car just touches the track. At the top of the loop this sets a minimum speed. Below it the track would have to pull the car up, away from the center, which cannot happen.`
+          : `A string or rope can pull but it cannot push, so the tension can never be negative. The smallest possible value is T = 0, where the string just goes slack. At the top of the circle this sets a minimum speed. Below it the string would have to push the ball up, away from the center, which it cannot do.`;
+        if (F.kind === 'tens') return `A string can pull but it cannot push, so the tension can never be negative. The smallest possible tension is zero, where the string has just gone slack. If a calculation gives a negative tension, that speed is too slow to keep the ball moving along the circle. Here T = ${fmt(F.T)} N, which is positive, so the string stays taut.`;
+        return `The seat can push on the rider but it cannot pull, so the normal force from the seat can never be negative. N = 0 would mean the rider just loses contact with the seat. ${F.top ? 'At the top N = m(g − a) is the smaller value, and it would reach 0 only if a = g.' : 'At the bottom N = m(g + a) is always more than mg, so it cannot reach 0.'} Here N ${eqs(F.Nc)} ${fmt(F.Nc)} N, which is positive, so the rider stays in contact.`;
+      },
+      check: mc(F => (F.kind === 'mintop' && F.coaster ? 'Why is N = 0 the limit for a car going around the top of a loop?' : F.kind === 'fer' ? 'Why can the seat\'s normal force never be negative?' : 'Why is T = 0 the limit for a ball swung on a string?'),
+        F => (F.kind === 'mintop' && F.coaster ? 'A track can only push, so N cannot be negative.' : F.kind === 'fer' ? 'A seat can only push, so N cannot be negative.' : 'A string can only pull, so T cannot be negative.'),
+        [[F => (F.kind === 'mintop' && F.coaster ? 'The track is always touching the car.' : F.kind === 'fer' ? 'The seat is bolted to the rider.' : 'A string is always taut.'), 'Contact can be lost. When the push or pull would have to be negative, the object leaves the track, seat or string.'],
+         [F => (F.kind === 'mintop' && F.coaster ? 'N must equal mg at the top.' : F.kind === 'fer' ? 'N must equal mg everywhere.' : 'T must equal mg at the top.'), 'The force from the track, seat or string is set by what the circle needs, not by mg alone.']]),
+    },
+    v_weight_feel: {
+      label: 'Why do I feel lighter at the top and heavier at the bottom?',
+      when: F => F.kind === 'fer',
+      text: F => (F.top
+        ? `What you feel as your weight is the normal force from the seat. At the top, N = mg − ma = ${fmt(F.Wt)} − ${fmt(F.m * F.aClean)} = ${fmt(F.Nc)} N, which is less than mg = ${fmt(F.Wt)} N. So the rider feels lighter, but not weightless, because N is not zero. The rider would be weightless only if N reached 0, which needs a = g.`
+        : `What you feel as your weight is the normal force from the seat. At the bottom, N = mg + ma = ${fmt(F.Wt)} + ${fmt(F.m * F.aClean)} = ${fmt(F.Nc)} N, which is more than mg = ${fmt(F.Wt)} N. So the rider feels heavier, pressed into the seat. Gravity is the same at the top and the bottom, and only N changes.`),
+      check: mc(F => `${F.top ? 'At the top' : 'At the bottom'} of the wheel, N = ${fmt(F.Nc)} N and mg = ${fmt(F.Wt)} N. How does the rider feel?`,
+        F => (F.top ? 'Lighter than usual, because N is less than mg.' : 'Heavier than usual, because N is more than mg.'),
+        [[F => (F.top ? 'Heavier than usual, because N is more than mg.' : 'Lighter than usual, because N is less than mg.'), 'Compare N with mg. The feeling of weight is the size of N.'],
+         ['Weightless, because the rider is going around a circle.', F => `Weightless would need N = 0, and here N = ${fmt(F.Nc)} N.`]]),
+    },
+    v_min_speed: {
+      label: 'Why is there a minimum speed at the top?',
+      when: F => F.kind === 'mintop',
+      text: F => `Gravity at the top points toward the center, and its size is mg. If the speed were lower than √(gr), the net force mv²/r the circle needs would be less than mg. Gravity alone would then be too much, so the ${F.coaster ? 'track would have to pull the car up, away from the center, which a track cannot do, so the car leaves the track' : 'string would have to push the ball up, away from the center, which a string cannot do, so it goes slack'}. For this circle √(gr) = √(${g} × ${F.r}) = ${F.v} m/s, and at exactly that speed gravity supplies all of the net force.`,
+      check: mc(F => `The ${F.coaster ? 'car' : 'ball'} goes slower than ${F.v} m/s at the top of this circle. What happens?`,
+        F => (F.coaster ? 'Gravity is more than the circle needs, so the car leaves the track.' : 'Gravity is more than the circle needs, so the string goes slack.'),
+        [[F => (F.coaster ? 'The track pulls the car down harder to keep it on.' : 'The string pulls harder to keep the ball in the circle.'), F => (F.coaster ? 'A slower speed needs a smaller push from the track, not a bigger one. Below the minimum speed it would need a pull, which a track cannot supply.' : 'A slower speed needs a smaller pull from the string, not a bigger one. Below the minimum speed it would need a push, which a string cannot supply.')],
+         ['Nothing special. It still goes around the circle.', 'Below the minimum speed the circle needs less than mg, so gravity alone is already too much.']]),
+    },
+    v_eq: {
+      label: 'Why this equation?',
+      when: F => F.kind === 'tens' || F.kind === 'fer',
+      text: F => {
+        if (F.kind === 'tens') return F.top
+          ? `At the top the center is below, so down is the positive direction. Gravity (mg) and the tension (T) both point down, so T + mg = mv²/r and T = mv²/r − mg. Here mv²/r = ${fmt(F.Fn)} N and mg = ${fmt(F.Wt)} N, so T = ${fmt(F.Fn)} − ${fmt(F.Wt)} = ${fmt(F.T)} N.`
+          : `At the bottom the center is above, so up is the positive direction. The tension points up and gravity points down, so T − mg = mv²/r and T = mv²/r + mg. Here mv²/r = ${fmt(F.Fn)} N and mg = ${fmt(F.Wt)} N, so T = ${fmt(F.Fn)} + ${fmt(F.Wt)} = ${fmt(F.T)} N.`;
+        return F.top
+          ? `At the top the center is below, so down is the positive direction. Gravity points down and the normal force from the seat points up, so mg − N = ma and N = m(g − a). Here N = ${F.m} × (${g} − ${fmt(F.aClean)}) ${eqs(F.Nc)} ${fmt(F.Nc)} N.`
+          : `At the bottom the center is above, so up is the positive direction. The normal force points up and gravity points down, so N − mg = ma and N = m(g + a). Here N = ${F.m} × (${g} + ${fmt(F.aClean)}) ${eqs(F.Nc)} ${fmt(F.Nc)} N.`;
+      },
+      check: mc(F => (F.kind === 'tens' ? `${F.top ? 'At the top' : 'At the bottom'} of a vertical circle, which equation is right for a ball on a string?` : `${F.top ? 'At the top' : 'At the bottom'} of a Ferris wheel, which equation is right for a rider?`),
+        F => (F.kind === 'tens' ? (F.top ? 'T + mg = mv²/r' : 'T − mg = mv²/r') : (F.top ? 'mg − N = ma' : 'N − mg = ma')),
+        [[F => (F.kind === 'tens' ? (F.top ? 'T − mg = mv²/r' : 'T + mg = mv²/r') : (F.top ? 'N − mg = ma' : 'mg − N = ma')),
+          F => (F.kind === 'tens' ? (F.top ? 'That is the bottom equation. At the top gravity points toward the center, so it adds to T.' : 'That is the top equation. At the bottom gravity points away from the center, so it subtracts.') : (F.top ? 'That is the bottom equation. At the top the net force is down, so mg is the larger force.' : 'That is the top equation. At the bottom the net force is up, so N is the larger force.'))],
+         [F => (F.kind === 'tens' ? 'T = mv²/r' : 'N = ma'), 'That leaves out gravity. Gravity is one of the forces, so it has to appear.']]),
+    },
+    v_compute: {
+      label: 'How do I get mv²/r?',
+      when: F => F.kind === 'tens' || F.kind === 'fer',
+      text: F => (F.kind === 'tens'
+        ? `The net force toward the center is mv²/r. Here that is ${F.m} × ${F.v}²/${F.r} = ${F.m} × ${F.a} = ${fmt(F.Fn)} N, where ${F.a} m/s² is v²/r. Check the units: kg·m/s² is newtons, the same unit as mg = ${fmt(F.Wt)} N. That is why the two can be added or subtracted.`
+        : `The net force toward the center is ma. ${F.usePeriod ? `Here a ≈ 40 × ${F.r}/${F.T}² = ${fmt(F.aClean)} m/s²` : `Here a = v²/r = ${F.v}²/${F.r} = ${fmt(F.aClean)} m/s²`}, so ma = ${F.m} × ${fmt(F.aClean)} ${eqs(F.m * F.aClean)} ${fmt(F.m * F.aClean)} N. Check the units: kg·m/s² is newtons, the same unit as mg = ${fmt(F.Wt)} N. That is why the two can be added or subtracted.`),
+      check: mc(F => `A ${F.m} kg object has an acceleration of ${fmt(F.kind === 'tens' ? F.a : F.aClean)} m/s² toward the center. What net force does that need?`,
+        F => `${fmt(F.m * (F.kind === 'tens' ? F.a : F.aClean))} N`,
+        [[F => `${fmt(F.kind === 'tens' ? F.a : F.aClean)} N`, 'That is the acceleration number. Multiply by the mass: F = m·a.'],
+         [F => `${fmt(F.Wt)} N`, 'That is the weight mg. The net force toward the center is ma.'],
+         [F => `${fmt(F.m / (F.kind === 'tens' ? F.a : F.aClean))} N`, 'Multiply the mass by the acceleration. Do not divide.']]),
+    },
+    v_period: {
+      label: 'Why a = 4π²r/T²?',
+      when: F => F.kind === 'fer' && F.usePeriod,
+      text: F => `The rider's speed is not given, but the period is. In one turn the rider goes around a circle of circumference 2πr, so v = 2πr/T. Then a = v²/r = 4π²r/T², and with π² ≈ 10 this is about 40r/T² = 40 × ${F.r}/${F.T}² = ${fmt(F.aClean)} m/s². This is for a wheel turning at a steady rate.`,
+      check: mc('Which expression gives the centripetal acceleration when you know r and the period T?',
+        '4π²r/T²',
+        [['4π²r/T', 'The whole speed 2πr/T is squared, so the period is squared too.'],
+         ['2πr/T²', 'That is not squared enough. The factor 2π is squared as well, which gives 4π².']]),
+    },
+    v_mintop_eq: {
+      label: 'Why set T = 0 (or N = 0)?',
+      when: F => F.kind === 'mintop',
+      text: F => `At the slowest possible speed the ${F.coaster ? 'normal force' : 'tension'} is just zero. Gravity alone then supplies the net force toward the center, so mg = mv²/r. The mass cancels, so the ${F.coaster ? 'car' : 'ball'} needs v = √(gr) whatever its mass. Here r = ${F.r} m, so v = √(${g} × ${F.r}) = ${F.v} m/s.`,
+      check: mc(F => `At the slowest speed at the top, what is the ${F.coaster ? 'normal force' : 'tension'}?`,
+        F => 'Zero, so gravity alone supplies mv²/r.',
+        [[F => `Equal to mg, so the net force is zero.`, 'If the net force were zero the object would not follow the circle.'],
+         [F => `Equal to mv²/r, so gravity is not needed.`, 'Gravity is always acting. At the minimum speed it is the whole net force.']]),
+    },
+    v_sqrt: {
+      label: 'Why take a square root?',
+      when: F => F.kind === 'mintop',
+      text: F => `The equation gives v² = gr = ${g} × ${F.r} = ${fmt(g * F.r)} m²/s², not v itself. The speed is the positive number whose square is ${fmt(g * F.r)}, so v = √${fmt(g * F.r)} = ${F.v} m/s. The units agree too, because the square root of m²/s² is m/s.`,
+      check: mc(F => `For a different circle, v² = ${fmt(g * F.r)} m²/s². What is v?`,
+        F => `${F.v} m/s`,
+        [[F => `${fmt(g * F.r)} m/s`, 'That is v². Take the square root.'],
+         [F => `${fmt(g * F.r / 2)} m/s`, 'Dividing by 2 is not the same as taking a square root.'],
+         [F => `${fmt(F.r)} m/s`, 'That is the radius. Multiply by g and take the square root.']]),
+    },
+    v_check: {
+      label: 'How can I check my answer?',
+      text: F => {
+        if (F.kind === 'mintop') return `Put the speed back in: v²/r should equal g. Here ${F.v}²/${F.r} = ${F.v * F.v}/${F.r} = ${fmt(F.v * F.v / F.r)} m/s², which is g = ${g} m/s². A bigger circle should give a bigger minimum speed, since v = √(gr) grows with r. If your speed is the same for every radius, r was left out.`;
+        if (F.kind === 'tens') return F.top
+          ? `Put T back into the top equation: T + mg should equal mv²/r. Here ${fmt(F.T)} + ${fmt(F.Wt)} = ${fmt(F.T + F.Wt)} N, and mv²/r = ${fmt(F.Fn)} N, so they match. At the top T is less than mv²/r because gravity helps. If T came out bigger than mv²/r, you used the bottom equation.`
+          : `Put T back into the bottom equation: T − mg should equal mv²/r. Here ${fmt(F.T)} − ${fmt(F.Wt)} = ${fmt(F.T - F.Wt)} N, and mv²/r = ${fmt(F.Fn)} N, so they match. At the bottom T is more than mv²/r because the string also has to beat gravity. If T came out smaller than mv²/r, you used the top equation.`;
+        return F.top
+          ? `Put N back in: N + ma should equal mg at the top. Here ${fmt(F.Nc)} + ${fmt(F.m * F.aClean)} ${eqs(F.Wt)} ${fmt(F.Nc + F.m * F.aClean)} N, and mg = ${fmt(F.Wt)} N. At the top N must be less than mg. If your N is bigger than mg, you used the bottom equation.`
+          : `Put N back in: N − ma should equal mg at the bottom. Here ${fmt(F.Nc)} − ${fmt(F.m * F.aClean)} ${eqs(F.Wt)} ${fmt(F.Nc - F.m * F.aClean)} N, and mg = ${fmt(F.Wt)} N. At the bottom N must be more than mg. If your N is smaller than mg, you used the top equation.`;
+      },
+      check: mc(F => (F.kind === 'mintop' ? 'At the minimum speed at the top, v²/r should equal which quantity?' : F.kind === 'tens' ? `You found the tension ${F.top ? 'at the top' : 'at the bottom'} of the circle. Which relationship checks it?` : `You found the normal force from the seat ${F.top ? 'at the top' : 'at the bottom'} of the Ferris wheel. Which relationship checks it?`),
+        F => (F.kind === 'mintop' ? 'g' : F.kind === 'tens' ? (F.top ? 'T + mg equals mv²/r.' : 'T − mg equals mv²/r.') : (F.top ? 'N + ma equals mg.' : 'N − ma equals mg.')),
+        [[F => (F.kind === 'mintop' ? 'mg' : F.kind === 'tens' ? (F.top ? 'T − mg equals mv²/r.' : 'T + mg equals mv²/r.') : (F.top ? 'N − ma equals mg.' : 'N + ma equals mg.')), F => (F.kind === 'mintop' ? 'mg is a force. v²/r is an acceleration.' : 'That is the equation for the other end of the circle.')],
+         [F => (F.kind === 'mintop' ? '2g' : F.kind === 'tens' ? 'T equals mv²/r.' : 'N equals ma.'), F => (F.kind === 'mintop' ? 'There is no factor of 2: mg = mv²/r gives v²/r = g.' : 'That leaves out gravity.')]]),
+    },
+    v_compare_tb: {
+      label: 'Why is it bigger at the bottom?',
+      when: F => F.kind === 'tens' || F.kind === 'fer',
+      text: F => (F.kind === 'tens'
+        ? `Gravity pulls down at both places, but it helps the string at the top and works against it at the bottom. At the same speed T = mv²/r − mg at the top and T = mv²/r + mg at the bottom. Here that is ${fmt(F.Fn - F.Wt)} N at the top and ${fmt(F.Fn + F.Wt)} N at the bottom, a difference of 2mg = ${fmt(2 * F.Wt)} N. So at the same speed the string is under the most strain at the bottom.`
+        : `Gravity is the same at the top and the bottom, but the net force has to point toward the center, which is down at the top and up at the bottom. So the normal force from the seat is N = m(g − a) at the top and N = m(g + a) at the bottom. With a = ${fmt(F.aClean)} m/s² that is ${fmt(F.m * (g - F.aClean))} N at the top and ${fmt(F.m * (g + F.aClean))} N at the bottom. The difference is 2ma = ${fmt(2 * F.m * F.aClean)} N, because the mg part is the same in both.`),
+      check: mc(F => (F.kind === 'tens' ? 'A ball moves at the same speed at the top and the bottom of a vertical circle. How much bigger is the tension at the bottom?' : 'A rider moves at the same speed at the top and the bottom of a Ferris wheel. How much bigger is N at the bottom?'),
+        F => (F.kind === 'tens' ? `${fmt(2 * F.Wt)} N, which is 2mg` : `${fmt(2 * F.m * F.aClean)} N, which is 2ma`),
+        [[F => (F.kind === 'tens' ? `${fmt(F.Wt)} N, which is mg` : `${fmt(2 * F.Wt)} N, which is 2mg`), F => (F.kind === 'tens' ? 'Gravity switches from helping to opposing, so the change is mg + mg = 2mg.' : '2mg would be right if the mg part changed sign between the two places. For the normal force from the seat, mg is the same at both places and only the ma part changes sign.')],
+         ['Nothing, they are equal.', 'The forces needed are different because gravity points toward the center at the top and away from it at the bottom.']]),
+    },
+    v_units: {
+      label: 'Do the units work out?',
+      text: F => (F.kind === 'mintop'
+        ? `The quantity gr has units of (m/s²)(m) = m²/s². Taking the square root gives m/s, which is a speed. That is what the question asks for. If you leave it as m²/s², you forgot the square root.`
+        : `The net force mv²/r has units kg·(m/s)²/m = kg·m/s², which is a newton. The weight mg is kg × m/s², also a newton. Since both are forces, they can be added or subtracted to get ${F.kind === 'tens' ? 'T' : 'N'}. If your answer is in m/s² or kg, you stopped before multiplying by the mass.`),
+      check: mc(F => (F.kind === 'mintop' ? 'What are the units of gr when g is in m/s² and r is in m?' : 'What are the units of mv²/r when m is in kg, v in m/s and r in m?'),
+        F => (F.kind === 'mintop' ? 'm²/s²' : 'N (kg·m/s²)'),
+        [[F => (F.kind === 'mintop' ? 'm/s' : 'm/s²'), F => (F.kind === 'mintop' ? 'That is after the square root. gr alone is m²/s².' : 'That is v²/r alone. You still multiply by the mass.')],
+         [F => (F.kind === 'mintop' ? 'm/s²' : 'kg·m²/s²'), F => (F.kind === 'mintop' ? 'That is g alone. Multiplying by r adds a factor of meters.' : 'That is mv², which still needs to be divided by r.')]]),
+    },
+  },
+
+  /* ---------------- Skill 7: ratio reasoning ---------------- */
+  ratio: {
+    _rel: {
+      turn_v: { eq: 'v = 2πr/T', qty: 'speed', varName: 'radius', exp: 1, fixed: 'the period T, because everything on one turntable turns together', other: ['the speed v', 'the radius r'] },
+      turn_a: { eq: 'a = 4π²r/T²', qty: 'centripetal acceleration', varName: 'radius', exp: 1, fixed: 'the period T, because everything on one turntable turns together', other: ['the speed v', 'the radius r'] },
+      turn_T: { eq: 'one turn of the whole turntable takes the same time T for every point', qty: 'period', varName: 'radius', exp: 0, fixed: 'the turntable itself, which turns as one rigid piece', other: ['the speed v', 'the radius r'] },
+      curve_a_r: { eq: 'a = v²/r', qty: 'centripetal acceleration', varName: 'radius', exp: -1, fixed: 'the speed v', other: ['the radius r', 'the acceleration a'] },
+      curve_mu_r: { eq: 'μ = v²/(rg)', qty: 'minimum friction coefficient', varName: 'radius', exp: -1, fixed: 'the speed v', other: ['the radius r', 'the coefficient μ'] },
+      curve_a_v: { eq: 'a = v²/r', qty: 'centripetal acceleration', varName: 'speed', exp: 2, fixed: 'the radius r, because it is the same curve', other: ['the speed v', 'the acceleration a'] },
+      curve_F_v: { eq: 'F = mv²/r', qty: 'net force needed', varName: 'speed', exp: 2, fixed: 'the mass m and the radius r, because it is the same car on the same curve', other: ['the speed v', 'the force F'] },
+      fan_v_f: { eq: 'v = 2πr·f', qty: 'speed', varName: 'frequency', exp: 1, fixed: 'the radius r, because it is the same point on the blade', other: ['the frequency f', 'the speed v'] },
+      fan_a_f: { eq: 'a = 4π²r·f²', qty: 'centripetal acceleration', varName: 'frequency', exp: 2, fixed: 'the radius r, because it is the same point on the blade', other: ['the frequency f', 'the acceleration a'] },
+      fan_T_f: { eq: 'T = 1/f', qty: 'period', varName: 'frequency', exp: -1, fixed: 'the setup itself, because T = 1/f has only f in it', other: ['the period T', 'the radius r'] },
+    },
+    r_why_ratio: {
+      label: 'Why use a ratio?',
+      text: F => { const R = RATIO_REL[F.rel]; return `When only one thing changes, you do not need to recompute everything. Write the relationship, ${R.eq}, and cross out what stays the same. What is left shows how the ${R.qty} depends on the ${R.varName}: it goes as (${R.varName}) to the power ${sx(R.exp)}. The ${R.varName} is multiplied by ${fmt(F.k)}, so the ${R.qty} is multiplied by ${fmt(F.k)}^${sx(R.exp)} = ${fmt(F.factor)}.`; },
+      check: mc('The speed of a car on a curve changes while the radius and mass stay fixed. Why can you scale the old answer instead of starting over?',
+        'Everything else in the formula stays the same, so only the changing quantity matters.',
+        [['Ratios are always more accurate than recalculating.', 'A ratio gives the same result as recalculating. It is just shorter.'],
+         ['Because the units cancel automatically.', 'The reason is that the unchanged quantities cancel when you divide the new value by the old one.']]),
+    },
+    r_hold_fixed: {
+      label: 'What stays the same?',
+      text: F => { const R = RATIO_REL[F.rel]; return `To use a ratio, first find what stays fixed. In this problem it is ${R.fixed}. Because it stays fixed, it drops out when you divide the new value by the old one. Only the ${R.varName} is left to change the ${R.qty}.`; },
+      check: mc('Which quantity stays the same in this problem?',
+        F => RATIO_REL[F.rel].fixed.split(',')[0],
+        [[F => RATIO_REL[F.rel].other[0], 'That quantity is not the one held fixed here. Reread the setup to see what is unchanged.'],
+         [F => RATIO_REL[F.rel].other[1], 'That quantity is not the one held fixed here. Reread the setup to see what is unchanged.']]),
+    },
+    r_what_exp: {
+      label: 'Where does the exponent come from?',
+      text: F => { const R = RATIO_REL[F.rel]; const where = { 1: 'it appears once, on top', 2: 'it is squared, on top', '-1': 'it is on the bottom', 0: 'it does not appear at all' }[F.exp]; return `Look at ${R.eq}. The ${R.varName} appears to the power ${sx(F.exp)}: ${where}. So the ${R.qty} is proportional to (${R.varName}) to the power ${sx(F.exp)}. That exponent is what turns a change in the ${R.varName} into a change in the ${R.qty}.`; },
+      check: mc(F => `In this problem, the ${RATIO_REL[F.rel].qty} depends on the ${RATIO_REL[F.rel].varName} to which power?`,
+        F => `${sx(F.exp)}`,
+        [[F => `${sx(F.exp + 1)}`, F => `A power of ${sx(F.exp + 1)} would give a factor of ${fmt(F.k)}^${sx(F.exp + 1)} = ${fmt(F.k ** (F.exp + 1))}, which does not match the formula.`],
+         [F => `${sx(F.exp - 1)}`, F => `A power of ${sx(F.exp - 1)} would give a factor of ${fmt(F.k)}^${sx(F.exp - 1)} = ${fmt(F.k ** (F.exp - 1))}, which does not match the formula.`]]),
+    },
+    r_factor: {
+      label: 'How do I get the factor?',
+      text: F => { const R = RATIO_REL[F.rel]; return `The factor is the change in the ${R.varName} raised to the exponent. Here the ${R.varName} is multiplied by ${fmt(F.k)} and the exponent is ${sx(F.exp)}, so the factor is ${fmt(F.k)}^${sx(F.exp)} = ${fmt(F.factor)}. A positive exponent keeps the direction of the change, a negative exponent reverses it, and an exponent of 0 means no change at all. So the ${R.qty} ends up as "${factorLabel(F.factor)}".`; },
+      check: mc(F => `A quantity goes as (${RATIO_REL[F.rel].varName}) to the power ${sx(F.exp)}, and the ${RATIO_REL[F.rel].varName} is multiplied by ${fmt(F.k)}. By what factor does the quantity change?`,
+        F => `${fmt(F.factor)}`,
+        [[F => `${fmt(F.k ** (F.exp + 1))}`, 'That uses the wrong power. Raise the factor to the exponent exactly.'],
+         [F => `${fmt(F.k ** (F.exp - 1))}`, 'That uses the wrong power. Raise the factor to the exponent exactly.']]),
+    },
+    r_linear: {
+      label: 'What does proportional mean?',
+      when: F => F.exp === 1,
+      text: F => { const R = RATIO_REL[F.rel]; return `"Proportional" means that if one quantity doubles, the other doubles too. Because the ${R.qty} is proportional to the ${R.varName}, multiplying the ${R.varName} by ${fmt(F.k)} multiplies the ${R.qty} by ${fmt(F.k)}. There are no squares and no flips here. This holds while everything else in ${R.eq} stays fixed.`; },
+      check: mc(F => `x is proportional to y, and y is multiplied by ${fmt(F.k)}. What happens to x?`,
+        F => `It is multiplied by ${fmt(F.k)}.`,
+        [[F => `It is multiplied by ${fmt(F.k * F.k)}.`, 'That would be proportional to y squared.'],
+         [F => `It is multiplied by ${fmt(1 / F.k)}.`, 'That would be inversely proportional. Proportional means they move together.']]),
+    },
+    r_square: {
+      label: 'Why does squaring matter?',
+      when: F => F.exp === 2,
+      text: F => { const R = RATIO_REL[F.rel]; return `Squaring means the change is applied twice. If the ${R.varName} is multiplied by ${fmt(F.k)}, the ${R.qty} is multiplied by ${fmt(F.k)} × ${fmt(F.k)} = ${fmt(F.k * F.k)}. That is why a change in the ${R.varName} has a bigger effect on the ${R.qty} than the same change in a quantity that is only proportional. This holds while everything else in ${R.eq} stays fixed.`; },
+      check: mc(F => `x is proportional to y², and y is multiplied by ${fmt(F.k)}. What happens to x?`,
+        F => `It is multiplied by ${fmt(F.k * F.k)}.`,
+        [[F => `It is multiplied by ${fmt(F.k)}.`, 'That would be proportional to y, not y squared.'],
+         [F => `It is multiplied by ${fmt(F.k ** 3)}.`, 'That would be proportional to y cubed. Squared means the factor times itself once.']]),
+    },
+    r_inverse: {
+      label: 'Why does a bigger radius make it smaller?',
+      when: F => F.exp === -1,
+      text: F => { const R = RATIO_REL[F.rel]; return `The ${R.varName} is on the bottom of ${R.eq}, so making it bigger makes the ${R.qty} smaller. Multiplying the ${R.varName} by ${fmt(F.k)} divides the ${R.qty} by ${fmt(F.k)}, which is the same as multiplying by 1/${fmt(F.k)} = ${fmt(1 / F.k)}. A common mistake is to multiply by ${fmt(F.k)} instead of dividing. This holds while everything else in ${R.eq} stays fixed.`; },
+      check: mc(F => `x is proportional to 1/y, and y is multiplied by ${fmt(F.k)}. What happens to x?`,
+        F => `It is multiplied by ${fmt(1 / F.k)}.`,
+        [[F => `It is multiplied by ${fmt(F.k)}.`, 'That would be proportional to y. Here y is on the bottom, so the effect is reversed.'],
+         [F => `It is multiplied by ${fmt(F.k * F.k)}.`, 'That would be proportional to y squared, and not reversed.']]),
+    },
+    r_zero: {
+      label: 'Why does the period not change?',
+      when: F => F.exp === 0,
+      text: F => { const R = RATIO_REL[F.rel]; return `A quantity that does not depend on the ${R.varName} does not change when the ${R.varName} changes. On a rigid turntable every point goes around once in the same time, whether it is near the center or far out. So multiplying the radius by ${fmt(F.k)} multiplies the period by ${fmt(F.k)}^0 = 1. Do not confuse this with the speed, which does depend on the radius.`; },
+      check: mc('Two coins sit on the same spinning turntable, one near the center and one near the edge. How do their periods compare?',
+        'They are the same, because the whole turntable goes around together.',
+        [['The outer coin has the longer period, because it goes farther.', 'It goes farther, but it also moves faster. It still completes one turn in the same time.'],
+         ['The outer coin has the shorter period, because it moves faster.', 'It moves faster, but its circle is bigger. The two effects cancel, and the period is the same.']]),
+    },
+    r_apply: {
+      label: 'How do I use the factor?',
+      when: F => F.kind === 'rnum',
+      text: F => { const R = RATIO_REL[F.rel]; return `Multiply the old value by the factor. Here the ${R.varName} is multiplied by ${fmt(F.k)}, so the factor is ${fmt(F.k)}^${sx(F.exp)} = ${fmt(F.factor)}. The new value is ${fmt(F.old)} × ${fmt(F.factor)} = ${fmt(F.new)} ${F.unit}. Using the old answer saves you from redoing every step.`; },
+      check: mc(F => `The old value is ${fmt(F.old)} ${F.unit} and the factor is ${fmt(F.factor)}. What is the new value?`,
+        F => `${fmt(F.old * F.factor)} ${F.unit}`,
+        [[F => `${fmt(F.old / F.factor)} ${F.unit}`, 'Multiply by the factor, do not divide by it.'],
+         [F => `${fmt(F.old * F.factor * F.factor)} ${F.unit}`, 'The factor is applied once. This applies it twice.']]),
+    },
+    r_check: {
+      label: 'How can I check my answer?',
+      when: F => F.kind === 'rnum',
+      text: F => {
+        if (F.rel === 'turn_v') return `Check with the other formula. On one turntable v = 2πr/T, so v/r is the same for every coin. For the first coin v/r = ${fmt(F.v1)}/${fmt(F.r1)} ${eqs(F.v1 / F.r1)} ${fmt(F.v1 / F.r1)} per second. For the second coin v/r = ${fmt(F.v2)}/${fmt(F.r2)} ${eqs(F.v2 / F.r2)} ${fmt(F.v2 / F.r2)} per second, which matches.`;
+        if (F.rel === 'curve_a_r') return `Recompute directly. The new radius is ${F.r} × ${fmt(F.k)} = ${fmt(F.r * F.k)} m and the speed is still ${F.v} m/s. So a = v²/r = ${F.v * F.v}/${fmt(F.r * F.k)} = ${fmt(F.new)} m/s², which matches the ratio method.`;
+        return `Recompute directly. The new speed is ${F.v} × ${fmt(F.k)} = ${fmt(F.v * F.k)} m/s and the radius is still ${F.r} m. So a = v²/r = ${fmt((F.v * F.k) ** 2)}/${F.r} = ${fmt(F.new)} m/s², which matches the ratio method.`;
+      },
+      check: mc(F => (F.rel === 'turn_v' ? 'Two coins are on the same turntable. Which quantity is the same for both?' : F.rel === 'curve_a_r' ? `With the new radius ${fmt(F.r * F.k)} m and the same ${F.v} m/s, what is a = v²/r?` : `With the new speed ${fmt(F.v * F.k)} m/s and the same ${F.r} m, what is a = v²/r?`),
+        F => (F.rel === 'turn_v' ? 'v/r' : `${fmt(F.new)} m/s²`),
+        [[F => (F.rel === 'turn_v' ? 'v' : `${fmt(F.old)} m/s²`), F => (F.rel === 'turn_v' ? 'The coins have different speeds, because their radii differ.' : 'That is the old value. The change in the problem has to affect the answer.')],
+         [F => (F.rel === 'turn_v' ? 'v·r' : `${fmt(F.old * F.k)} m/s²`), F => (F.rel === 'turn_v' ? 'v·r is not the same for the two coins. Both v and r change in the same direction.' : 'That scales by k instead of by the factor that the formula gives.')]]),
+    },
+    r_direction: {
+      label: 'Should it go up or down?',
+      text: F => {
+        const R = RATIO_REL[F.rel];
+        const exp = F.exp > 0 ? 'positive, so the quantity changes in the same direction as the ' + R.varName : F.exp < 0 ? 'negative, so the quantity changes in the opposite direction to the ' + R.varName : 'zero, so the quantity does not change';
+        const go = F.exp === 0 ? 'stay the same' : ((F.exp > 0) === (F.k > 1) ? 'go up' : 'go down');
+        return `Predict the direction before you calculate. The exponent is ${sx(F.exp)}, which is ${exp}. The ${R.varName} is multiplied by ${fmt(F.k)}, which is ${F.k > 1 ? 'bigger' : 'smaller'} than 1, so you expect the ${R.qty} to ${go}. The factor ${fmt(F.factor)} is ${F.factor > 1 ? 'bigger than 1' : F.factor < 1 ? 'smaller than 1' : 'exactly 1'}, which agrees.`;
+      },
+      check: mc(F => `The ${RATIO_REL[F.rel].varName} is multiplied by ${fmt(F.k)} and the exponent is ${sx(F.exp)}. What should the ${RATIO_REL[F.rel].qty} do?`,
+        F => (F.exp === 0 ? 'Stay the same.' : ((F.exp > 0) === (F.k > 1) ? 'Go up.' : 'Go down.')),
+        [[F => (F.exp === 0 ? 'Go up.' : ((F.exp > 0) === (F.k > 1) ? 'Go down.' : 'Go up.')), F => (F.exp === 0 ? 'An exponent of 0 means no change at all.' : 'Check the sign of the exponent and whether the factor is bigger or smaller than 1.')],
+         [F => (F.exp === 0 ? 'Go down.' : 'Stay the same.'), F => (F.exp === 0 ? 'An exponent of 0 means no change at all.' : 'The exponent is not 0, so the quantity does change.')]]),
+    },
+    r_rule_out: {
+      label: 'Can I rule out choices quickly?',
+      when: F => F.kind === 'rmc',
+      text: F => { const R = RATIO_REL[F.rel]; return `Use the direction first. The factor here is ${fmt(F.factor)}, which is ${F.factor > 1 ? 'more than 1' : F.factor < 1 ? 'less than 1' : 'exactly 1'}, so you can cross out every choice that points the other way. Then the exponent decides among the rest: ${fmt(F.k)}^${sx(F.exp)} = ${fmt(F.factor)}. The label for this factor is "${factorLabel(F.factor)}", for the ${R.qty}.`; },
+      check: mc(F => `The factor is ${fmt(F.factor)}. Which choices can you cross out first?`,
+        F => (F.factor > 1 ? 'Every choice that is smaller than or equal to "Stays the same".' : F.factor < 1 ? 'Every choice that is bigger than or equal to "Stays the same".' : 'Every choice except "Stays the same".'),
+        [[F => (F.factor > 1 ? 'Every choice that is bigger than "Stays the same".' : F.factor < 1 ? 'Every choice that is smaller than "Stays the same".' : 'Every choice that is bigger than "Stays the same".'), 'Those are the choices that agree with the direction of the change, so they stay.'],
+         ['None. You have to check each one.', 'The direction alone rules out about half the choices.']]),
+    },
+  },
+
+  /* ---------------- Skill 8: Kepler's third law ---------------- */
+  kep: {
+    k_same_body: {
+      label: 'Why only the same central body?',
+      text: F => {
+        const who = { kT: 'Both moons orbit the same planet', kR: 'Both planets orbit the same star', kSunT: 'Earth and the asteroid both orbit the Sun', kSunR: 'Earth and the comet both orbit the Sun', kGLE: 'Both planets orbit the same star' }[F.kind];
+        return `Kepler's third law says T² is proportional to r³ for objects that orbit the same central body. The constant in that relationship is 4π²/(GM), which depends on the mass M of the central body. A different central body means a different M and so a different constant. ${who}, so the constant is the same for both.`;
+      },
+      check: mc('Moon A orbits Jupiter and planet B orbits the Sun. Can you use T² ∝ r³ to compare their periods directly?',
+        'No, because they orbit different central bodies, so the constant differs.',
+        [['Yes, Kepler\'s law works for any two orbits.', 'The constant depends on the mass of the central body, so it is only the same for orbits around the same body.'],
+         ['Yes, if you use the same units for both.', 'Units are not the problem. The constant itself is different for different central bodies.']]),
+    },
+    k_meaning: {
+      label: 'What does T² ∝ r³ say?',
+      text: F => `Kepler's third law says T² is proportional to r³ for orbits around the same central body. So the period grows faster than the radius: T is proportional to r^(3/2). Here the orbit radius is multiplied by ${fmt(F.rr)}, so the period is multiplied by ${fmt(F.rr)}^(3/2) = ${fmt(F.rr ** 1.5)}. Farther out always means a longer period, and it also means a slower orbital speed.`,
+      check: mc('A planet orbits a star at 4 times the distance of another planet around the same star. Compared with the nearer planet, its period is…',
+        '8 times as long.',
+        [['4 times as long.', 'That would be T proportional to r. Kepler\'s law says T² ∝ r³.'],
+         ['16 times as long.', 'That would be T proportional to r². The law is T² ∝ r³.']]),
+    },
+    k_earth_ref: {
+      label: 'Why use Earth as the reference?',
+      when: F => F.kind === 'kSunT' || F.kind === 'kSunR',
+      text: F => `Earth orbits the Sun with T = 1 year at r = 1 AU, so for Earth T²/r³ = 1²/1³ = 1. Anything else that orbits the Sun has the same value of T²/r³, so T² = r³ when T is in years and r is in AU. ${F.kind === 'kSunT' ? `Here r = ${F.R} AU, so T² = ${F.R}³ ${eqs(F.R ** 3)} ${fmt(F.R ** 3)} and T = ${fmt(F.T)} years.` : `Here T = ${F.T} years, so r³ = ${F.T}² = ${fmt(F.T * F.T)} and r = ${fmt(F.R)} AU.`} This works only for objects that orbit the Sun.`,
+      check: mc('Using Earth as the reference (years and AU), what is r³ for any object orbiting the Sun?',
+        'T²',
+        [['T', 'Earth has T = 1, but the law relates T² to r³, not T to r³.'],
+         ['T³', 'The law is T² ∝ r³, so r³ equals T², not T³.']]),
+    },
+    k_ratio_form: {
+      label: 'Why compare as ratios?',
+      when: F => F.kind !== 'kGLE',
+      text: F => {
+        const ex = { kT: `Here r₂/r₁ = ${fmt(F.k)} and T₁ = ${F.T1} days, so T₂²/T₁² = ${fmt(F.k)}³ = ${fmt(F.k ** 3)}.`,
+          kR: `Here T₂/T₁ = ${fmt(F.tf)}, so r₂³/r₁³ = ${fmt(F.tf)}² = ${fmt(F.tf * F.tf)}.`,
+          kSunT: `With Earth as orbit 1 (1 AU, 1 year), r₂/r₁ = ${F.R} and T₁ = 1, so T₂² = ${F.R}³ ${eqs(F.R ** 3)} ${fmt(F.R ** 3)}.`,
+          kSunR: `With Earth as orbit 1 (1 AU, 1 year), T₂/T₁ = ${F.T} and r₁ = 1, so r₂³ = ${F.T}² = ${fmt(F.T * F.T)}.` }[F.kind];
+        return `Two orbits around the same body have the same T²/r³, so T₁²/r₁³ = T₂²/r₂³. Rearranging gives T₂²/T₁² = r₂³/r₁³. Working with ratios is easier because the constant cancels and you never need the mass of the central body. ${ex}`;
+      },
+      check: mc('Two moons orbit the same planet. Which equation is correct?',
+        'T₂²/T₁² = r₂³/r₁³',
+        [['T₂/T₁ = r₂/r₁', 'That treats T as proportional to r. The law is T² ∝ r³.'],
+         ['T₂²/T₁² = r₂²/r₁²', 'The radius is cubed, not squared.']]),
+    },
+    k_three_halves: {
+      label: 'Where does the 3/2 power come from?',
+      when: F => F.kind === 'kT' || F.kind === 'kSunT',
+      text: F => `Start with T₂²/T₁² = (r₂/r₁)³ and take the square root of both sides. That gives T₂/T₁ = (r₂/r₁)^(3/2). ${F.kind === 'kT' ? `Here (r₂/r₁)^(3/2) = ${fmt(F.k)}^(3/2) = ${fmt(F.k ** 1.5)}, so T₂ = ${F.T1} × ${fmt(F.k ** 1.5)} = ${fmt(F.T2)} days.` : `Here T = r^(3/2) = ${F.R}^(3/2) = ${fmt(F.T)} years.`} Taking a square root is the same as raising to the power 1/2, and (r³)^(1/2) = r^(3/2).`,
+      check: mc('Starting from T² ∝ r³, which expression gives T?',
+        'T ∝ r^(3/2)',
+        [['T ∝ r^(2/3)', 'That is the one for r in terms of T. For T you take the square root of r³.'],
+         ['T ∝ r³', 'That would drop the square on T. The law is T² ∝ r³.']]),
+    },
+    k_two_thirds: {
+      label: 'Where does the 2/3 power come from?',
+      when: F => F.kind === 'kR' || F.kind === 'kSunR',
+      text: F => `Start with r₂³/r₁³ = (T₂/T₁)² and take the cube root of both sides. That gives r₂/r₁ = (T₂/T₁)^(2/3). ${F.kind === 'kR' ? `Here (T₂/T₁)^(2/3) = ${fmt(F.tf)}^(2/3) = ${fmt(F.Rf)}, so r₂ = ${F.R1} × ${fmt(F.Rf)} = ${fmt(F.R2)} AU.` : `Here r = T^(2/3) = ${F.T}^(2/3) = ${fmt(F.R)} AU.`} Taking a cube root is the same as raising to the power 1/3, and (T²)^(1/3) = T^(2/3).`,
+      check: mc('Starting from T² ∝ r³, which expression gives r?',
+        'r ∝ T^(2/3)',
+        [['r ∝ T^(3/2)', 'That is the one for T in terms of r. For r you take the cube root of T².'],
+         ['r ∝ T²', 'That would drop the cube on r. The law is T² ∝ r³.']]),
+    },
+    k_units_AU: {
+      label: 'Why does T² = r³ work in years and AU?',
+      when: F => F.kind === 'kSunT' || F.kind === 'kSunR',
+      text: F => `Kepler's law says T²/r³ is the same for every orbit around the Sun. For Earth, T = 1 year and r = 1 AU (the average Earth to Sun distance), so that constant is exactly 1 in these units. So for anything orbiting the Sun, T² = r³ when T is in years and r is in AU. In other units, such as days and meters, the constant is not 1 and the simple equation T² = r³ would give wrong answers.`,
+      check: mc('Why does T² = r³ hold for objects orbiting the Sun when T is in years and r is in AU?',
+        'Earth has T = 1 year and r = 1 AU, so the constant T²/r³ equals 1 in those units.',
+        [['It holds in any units.', 'The constant T²/r³ only equals 1 in years and AU. In other units it has a different value.'],
+         ['Because 1 AU is the radius of the Sun.', 'One AU is the average distance from the Earth to the Sun, not the radius of the Sun.']]),
+    },
+    k_gle_reasoning: {
+      label: 'How do I compare without calculating?',
+      when: F => F.kind === 'kGLE',
+      text: F => {
+        if (F.which === 'period') return `Kepler's third law gives T² ∝ r³, so a planet farther from the same star has a longer period. Here planet B is ${fmt(F.k)} times as far (${F.r2} AU compared with ${F.r1} AU), so its period is ${fmt(F.k)}^(3/2) = ${fmt(F.k ** 1.5)} times as long. The direction alone answers the question: farther out means a longer period.`;
+        if (F.which === 'speed') return `For a circular orbit, gravity supplies the net force: GMm/r² = mv²/r, so v = √(GM/r). A planet farther from the same star has a larger r and so a smaller v. Here B is ${fmt(F.k)} times as far, so its speed is ${fmt(F.k)}^(−1/2) = ${fmt(F.k ** -0.5)} times A's.`;
+        if (F.which === 'ratio') return `Kepler's third law says T²/r³ has the same value for every orbit around the same star, because it equals 4π²/(GM) and M is the same. So the ratio for planet B equals the ratio for planet A, even though B is ${fmt(F.k)} times as far. The distances and periods differ, but the ratio does not.`;
+        return `The pull per kilogram at distance r from a star of mass M is g = GM/r², which comes from F = GMm/r². Planet B is ${fmt(F.k)} times as far, so the pull per kilogram there is 1/${fmt(F.k)}² = ${fmt(F.k ** -2)} times as strong as at A. Farther away means weaker, and the drop is by the square of the distance factor.`;
+      },
+      check: mc(F => `Planet B orbits the same star as planet A but ${fmt(F.k)} times farther out. How does B's ${F.which === 'period' || F.which === 'ratio' ? 'orbital speed' : F.which === 'speed' ? 'orbital period' : 'orbital speed'} compare with A's?`,
+        F => (F.which === 'speed' ? 'Longer' : 'Slower'),
+        [[F => (F.which === 'speed' ? 'Shorter' : 'Faster'), F => (F.which === 'speed' ? 'A farther planet has a longer period, because T² ∝ r³.' : 'A farther planet moves more slowly, because v = √(GM/r).')],
+         ['The same', 'The orbits are different sizes around the same star, so the speed and period are different. Only T²/r³ is the same.']]),
+    },
+    k_gle_formulas: {
+      label: 'Which formula goes with which question?',
+      when: F => F.kind === 'kGLE',
+      text: F => `Three results from the course cover these questions. T² ∝ r³ is for the period, v = √(GM/r) is for the orbital speed, and g = GM/r² is for the pull per kilogram. All three have GM in them, so they only compare orbits around the same star. Match the question to its formula, then see how the quantity changes when r is multiplied by ${fmt(F.k)}.`,
+      check: mc('Which formula gives the gravitational pull per kilogram at distance r from a star of mass M?',
+        'g = GM/r²',
+        [['g = GM/r', 'Gravity falls off with the square of the distance.'],
+         ['g = G/(Mr²)', 'The mass M of the star is on top. A bigger star pulls harder.']]),
+    },
+    k_check: {
+      label: 'How can I check my answer?',
+      text: F => {
+        if (F.kind === 'kT') return `Check with the ratio: (T₂/T₁)² should equal (r₂/r₁)³. Here (${fmt(F.T2)}/${F.T1})² ≈ ${fmt(F.k ** 3)}, and ${fmt(F.k)}³ = ${fmt(F.k ** 3)}, so they match. If they do not, you probably used the wrong power.`;
+        if (F.kind === 'kR') return `Check with the ratio: (r₂/r₁)³ should equal (T₂/T₁)². Here (${fmt(F.R2)}/${F.R1})³ ≈ ${fmt(F.Rf ** 3)}, and ${fmt(F.tf)}² = ${fmt(F.tf * F.tf)}, so they match. If they do not, you probably used the wrong power.`;
+        if (F.kind === 'kSunT') return `Check that T² equals r³ for the asteroid. Here T² = ${fmt(F.T)}² ≈ ${fmt(F.T * F.T)} and r³ = ${F.R}³ ≈ ${fmt(F.R ** 3)}, so they match. If they do not, you probably used the wrong power.`;
+        if (F.kind === 'kSunR') return `Check that r³ equals T² for the comet. Here r³ = ${fmt(F.R)}³ ≈ ${fmt(F.R ** 3)} and T² = ${F.T}² = ${fmt(F.T * F.T)}, so they match. If they do not, you probably used the wrong power.`;
+        return `For any two planets around the same star, T²/r³ must be equal. If your choice breaks that, recheck the power. Also check the direction: planet B is ${fmt(F.k)} times as far, so its period is longer, its speed is slower, and the pull per kilogram is weaker.`;
+      },
+      check: mc(F => (F.kind === 'kT' || F.kind === 'kR' ? 'You found a new period or radius. Which test checks it?' : F.kind === 'kGLE' ? 'For planets orbiting the same star, which quantity has the same value for all of them?' : 'You found a period or radius using Earth as reference. Which test checks it?'),
+        F => (F.kind === 'kT' || F.kind === 'kR' ? '(T₂/T₁)² should equal (r₂/r₁)³.' : F.kind === 'kGLE' ? 'T²/r³' : 'T² should equal r³ (years and AU).'),
+        [[F => (F.kind === 'kT' || F.kind === 'kR' ? '(T₂/T₁) should equal (r₂/r₁).' : F.kind === 'kGLE' ? 'T/r' : 'T should equal r.'), 'That treats T as proportional to r. The law is T² ∝ r³.'],
+         [F => (F.kind === 'kT' || F.kind === 'kR' ? '(T₂/T₁)³ should equal (r₂/r₁)².' : F.kind === 'kGLE' ? 'T³/r²' : 'T³ should equal r².'), 'The powers are swapped. T is squared and r is cubed.']]),
+    },
+    k_direction: {
+      label: 'Should the answer be bigger or smaller?',
+      text: F => {
+        if (F.kind === 'kT') return `The radius is multiplied by ${fmt(F.k)}, so ${F.k > 1 ? 'the moon is farther out and its period must be longer' : 'the moon is closer in and its period must be shorter'}. Because T ∝ r^(3/2), the period factor ${fmt(F.k ** 1.5)} is farther from 1 than the radius factor ${fmt(F.k)}. So the answer should come out ${F.k > 1 ? 'larger' : 'smaller'} than ${F.T1} days, and ${F.k > 1 ? 'more' : 'less'} than the straight-ratio guess of ${fmt(F.T1 * F.k)} days.`;
+        if (F.kind === 'kR') return `The period is multiplied by ${fmt(F.tf)}, so the planet is ${F.tf > 1 ? 'farther out' : 'closer in'}. Because r ∝ T^(2/3), the radius factor ${fmt(F.Rf)} is closer to 1 than the period factor ${fmt(F.tf)}. So the answer should be ${F.tf > 1 ? 'larger' : 'smaller'} than ${F.R1} AU, but not as extreme as the straight-ratio guess of ${fmt(F.R1 * F.tf)} AU.`;
+        if (F.kind === 'kSunT') return `The asteroid is ${F.R} AU from the Sun, farther than Earth's 1 AU, so its period must be longer than 1 year. Because T ∝ r^(3/2), the period ${fmt(F.T)} years is bigger than the radius factor ${F.R}. A period shorter than 1 year would be a sign of a mistake.`;
+        if (F.kind === 'kSunR') return `The comet takes ${F.T} years, longer than Earth's 1 year, so it must be farther than 1 AU. Because r ∝ T^(2/3), the distance ${fmt(F.R)} AU is smaller than the period ${F.T}. A distance bigger than ${F.T} AU would be a sign that the 3/2 power was used by mistake.`;
+        return `Planet B is farther from the same star than planet A, so B has a longer period, a slower speed and a weaker pull per kilogram. Only T²/r³ stays the same. Use that as a quick test: if your choice says a farther planet moves faster, it is wrong.`;
+      },
+      check: mc('Planet B orbits farther from the same star than planet A. Which statement about its period is true?',
+        'It is longer, and it grows faster than the radius does.',
+        [['It is shorter, because the planet has more room.', 'A farther orbit is longer and slower, so the period is longer.'],
+         ['It is longer, but exactly in proportion to the radius.', 'T² ∝ r³ means the period grows faster than the radius, not in proportion to it.']]),
+    },
+    k_not_linear: {
+      label: 'Why not just scale the same way as the radius?',
+      when: F => F.kind !== 'kGLE',
+      text: F => {
+        const ex = { kT: `That would give ${F.T1} × ${fmt(F.k)} = ${fmt(F.T1 * F.k)} days. But the correct answer is ${fmt(F.T2)} days.`,
+          kR: `That would give ${F.R1} × ${fmt(F.tf)} = ${fmt(F.R1 * F.tf)} AU. But the correct answer is ${fmt(F.R2)} AU.`,
+          kSunT: `That would give a period of ${F.R} years. But the correct answer is ${fmt(F.T)} years.`,
+          kSunR: `That would give a distance of ${F.T} AU. But the correct answer is ${fmt(F.R)} AU.` }[F.kind];
+        return `It is tempting to scale the period by the same factor as the radius. ${ex} The law is T² ∝ r³, not T ∝ r, so the factors are different.`;
+      },
+      check: mc('A moon orbits at 4 times the radius of another moon around the same planet. A student says its period is 4 times as long. What is wrong?',
+        'T is not proportional to r. The law is T² ∝ r³.',
+        [['Nothing is wrong, T is proportional to r.', 'Kepler\'s law is T² ∝ r³, so T is proportional to r^(3/2), not r.'],
+         ['The period should be 4 times shorter.', 'A farther orbit has a longer period, not a shorter one.']]),
+    },
+  },
+
+  /* ---------------- Skill 9: gravitation ---------------- */
+  grav: {
+    g_law: {
+      label: 'What does F = Gm₁m₂/d² say?',
+      when: F => F.kind === 'fs',
+      text: F => `Newton's law of gravitation says every pair of masses attracts each other with a force F = Gm₁m₂/d². The force grows with each mass and shrinks with the square of the distance between their centers. The two masses pull on each other with forces of equal size in opposite directions. The constant G = ${fmt(G)} N·m²/kg² is the same for every pair of masses, which is why it will not matter in a ratio problem like this one.`,
+      check: mc('Two asteroids attract each other. Which statement about the forces is correct?',
+        'Each pulls on the other with a force of the same size.',
+        [['The bigger asteroid pulls harder on the smaller one.', 'By Newton\'s third law the two forces have equal size, in opposite directions.'],
+         ['Only the bigger asteroid exerts a force.', 'Both masses exert a force on each other.']]),
+    },
+    g_inverse_square: {
+      label: 'Why is the distance squared?',
+      when: F => F.kind === 'fs',
+      text: F => `The law has d² on the bottom, so the force depends on distance through 1/d². If the distance is multiplied by ${fmt(F.kd)}, the force is multiplied by 1/${fmt(F.kd)}² = ${fmt(1 / F.kd ** 2)}. Moving apart weakens the pull, and the weakening is by the square of the distance factor. The distance here is measured between the centers of the two masses.`,
+      check: mc(F => `The distance between two masses is multiplied by ${fmt(3 * F.kd)}. By what factor does the force change?`,
+        F => `${fmt(1 / (3 * F.kd) ** 2)}`,
+        [[F => `${fmt(1 / (3 * F.kd))}`, 'The distance is squared, so you need to square the factor too.'],
+         [F => `${fmt((3 * F.kd) ** 2)}`, 'The distance is on the bottom, so a bigger distance makes the force smaller.']]),
+    },
+    g_both_masses: {
+      label: 'Why does it depend on both masses?',
+      when: F => F.kind === 'fs',
+      text: F => `The masses appear on top, one factor for each, so the force is proportional to m₁ and also to m₂. In this problem ${F.mt}, so the force is multiplied by ${fmt(F.f)}. If both masses change, you multiply their factors together. Each mass feels the same size of force from the other, by Newton's third law.`,
+      check: mc(F => `The force between two masses is ${F.F1} N. One mass triples and the other is cut in half, and the distance stays the same. What is the new force?`,
+        F => `${fmt(F.F1 * 1.5)} N`,
+        [[F => `${fmt(F.F1 * 3.5)} N`, 'The mass factors multiply, they are not added: 3 × 0.5.'],
+         [F => `${fmt(F.F1 * 0.5)} N`, 'The tripling also counts. Multiply both factors: 3 × 0.5.']]),
+    },
+    g_orbit_force: {
+      label: 'Why is gravity the centripetal force here?',
+      when: F => F.kind === 'gm' || F.kind === 'ov' || F.kind === 'ot',
+      text: F => `A satellite or moon in a circular orbit feels one significant force, the gravity of the planet, and it points toward the planet's center. So that gravity supplies the net force toward the center: GMm/r² = mv²/r. It is not a separate centripetal force added to gravity; gravity is the thing that supplies it. This assumes a circular orbit and ignores the pull of other bodies.`,
+      check: mc('A satellite orbits Earth in a circle. What supplies the net force toward Earth\'s center?',
+        'Earth\'s gravity on the satellite.',
+        [['A centripetal force that acts in addition to gravity.', 'Centripetal force is not an extra force. It is the name for the net force toward the center, and here gravity supplies it.'],
+         ['The satellite\'s engine.', 'An orbiting satellite coasts. Gravity is the force that bends its path.']]),
+    },
+    g_what_is_GM: {
+      label: 'Why GM instead of M?',
+      when: F => F.kind === 'gm',
+      text: F => `The planet's mass M and the constant G only ever appear together as the product GM in the orbit equations. So an orbit with radius r and period T gives GM directly: GM = 4π²r³/T², with no need to know G or M separately. To get M itself you divide GM by G = ${fmt(G)} N·m²/kg². ${F.askGM ? 'This question asks only for GM, so you stop before dividing by G.' : 'This question asks for the mass, so the last step is dividing GM by G.'}`,
+      check: mc('Which expression gives GM directly from the radius r and the period T of a circular orbit?',
+        '4π²r³/T²',
+        [['4π²r²/T²', 'The radius is cubed, not squared.'],
+         ['4π²r³/T', 'The period is squared.']]),
+    },
+    g_m_cancels: {
+      label: 'Why does the satellite\'s mass cancel?',
+      when: F => F.kind === 'ov' || F.kind === 'ot',
+      text: F => `The satellite's mass m appears on both sides of GMm/r² = mv²/r, so it cancels. That leaves GM/r = v², so v = √(GM/r). The orbital speed depends on the mass M of the planet and the orbit radius r, not on the mass of the satellite. A heavier satellite at the same radius moves at the same speed.`,
+      check: mc('Two satellites orbit Earth at the same radius. One is much heavier than the other. How do their orbital speeds compare?',
+        'They are the same, because the satellite\'s mass cancels.',
+        [['The heavier one moves faster.', 'Gravity pulls harder on it, but it also needs more force to turn. The mass cancels.'],
+         ['The heavier one moves slower.', 'The heavier one needs more force, but gravity supplies exactly more. The mass cancels.']]),
+    },
+    g_ratio_force: {
+      label: 'How do I scale the force?',
+      when: F => F.kind === 'fs',
+      text: F => `Use the old force as the starting point. The mass change multiplies it by ${fmt(F.f)}, and the distance change multiplies it by 1/${fmt(F.kd)}² = ${fmt(1 / F.kd ** 2)}. Put them together: F = ${F.F1} × ${fmt(F.f)} ÷ ${fmt(F.kd * F.kd)} = ${fmt(F.F2)} N. This works because everything else in F = Gm₁m₂/d² stays the same.`,
+      check: mc(F => `The force is ${F.F1} N. If only the distance changes, multiplied by ${fmt(F.kd)}, what is the new force?`,
+        F => `${fmt(F.F1 / F.kd ** 2)} N`,
+        [[F => `${fmt(F.F1 / F.kd)} N`, 'The distance is squared, so divide by the factor squared.'],
+         [F => `${fmt(F.F1 * F.kd ** 2)} N`, 'Distance is on the bottom, so a larger distance gives a smaller force.']]),
+    },
+    g_g_cancels: {
+      label: 'Do I need the value of G?',
+      when: F => F.kind === 'fs',
+      text: F => `No. G is the same constant before and after the change, so it cancels when you compare the new force to the old one. The same goes for any other unchanged quantity in F = Gm₁m₂/d². Only the quantities that change, the masses and the distance, matter. That is why you can solve this with just the old force and the three factors.`,
+      check: mc('Why do you not need the value of G to find the new force in a ratio problem?',
+        'G is the same before and after, so it cancels in the ratio.',
+        [['G is zero for small masses.', 'G is a fixed constant for all masses.'],
+         ['G only matters for planets.', 'G appears in every gravitational force, but it cancels when you compare two situations.']]),
+    },
+    g_gm_eq: {
+      label: 'Where does GM = 4π²r³/T² come from?',
+      when: F => F.kind === 'gm',
+      text: F => `Set gravity equal to the net force for a circular orbit: GMm/r² = m(4π²r/T²), because v = 2πr/T gives a = v²/r = 4π²r/T². Cancel m and multiply both sides by r² to get GM = 4π²r³/T². Here r = ${fmtSig(F.r, 3)} m and T = ${fmt(F.Ts, 4)} s, so GM = 4π²(${fmt(F.r)})³/(${fmt(F.Ts, 4)})² = ${fmt(F.GM, 4)} m³/s². This assumes a circular orbit.`,
+      check: mc('Setting gravity equal to the net force for a circular orbit gives GMm/r² equal to what?',
+        'm × 4π²r/T²',
+        [['m × 4π²r/T', 'The period is squared, because a = v²/r with v = 2πr/T.'],
+         ['m × 2πr/T²', 'The whole speed 2πr/T is squared, so the 2π is squared too.']]),
+    },
+    g_T_secs: {
+      label: 'Why convert the period to seconds?',
+      when: F => F.kind === 'gm',
+      text: F => `Formulas like GM = 4π²r³/T² need T in seconds, because r and G are in SI units. Here T = ${fmtSig(F.Tg, 3)} ${F.unitT} and 1 ${F.unitT === 'days' ? 'day' : 'hour'} = ${F.per} s, so T = ${fmtSig(F.Tg, 3)} × ${F.per} = ${fmt(F.Ts, 4)} s. If you left T in ${F.unitT}, the answer would be wrong by a factor of ${F.per}² = ${fmt(F.per * F.per)}. Always convert before you square.`,
+      check: mc(F => `A period of ${fmt(2 * F.Tg)} ${F.unitT} is how many seconds?`,
+        F => `${fmt(2 * F.Tg * F.per)} s`,
+        [[F => `${fmt(2 * F.Tg)} s`, 'That keeps the number but changes the unit. You need to multiply by the seconds in one unit.'],
+         [F => `${fmt(2 * F.Tg / F.per)} s`, 'That divides by the conversion factor. One unit contains many seconds, so multiply.']]),
+    },
+    g_M_from_GM: {
+      label: 'Why divide by G to get the mass?',
+      when: F => F.kind === 'gm' && !F.askGM,
+      text: F => `The orbit gives the product GM, and the mass is M = GM/G. Here M = (${fmt(F.GM, 4)})/(${fmt(G)}) = ${fmtSig(F.M, 3)} kg. G is a very small number, so M comes out huge. The answer is a mass, so the unit is kg.`,
+      check: mc('You know GM for a planet and G. Which gives the planet\'s mass?',
+        'M = GM/G',
+        [['M = GM × G', 'G is part of the product, so you divide it out rather than multiplying again.'],
+         ['M = G/GM', 'That is flipped. GM goes on top.']]),
+    },
+    g_r_from_center: {
+      label: 'Why add Earth\'s radius?',
+      when: F => F.kind === 'ov' || F.kind === 'ot',
+      text: F => `In the orbit equations r is the distance from the center of the Earth, not from the surface. The altitude h is measured from the surface, so r = r_E + h. Here r = ${fmt(RE)} + ${F.h} × 1000 = ${fmt(RE)} + ${fmt(F.h * 1000)} = ${fmt(F.r, 4)} m. Use meters for both parts before you add.`,
+      check: mc(F => `A satellite is ${F.h} km above Earth's surface. What r goes into the orbit equation?`,
+        F => `${fmt(F.r)} m`,
+        [[F => `${fmt(F.h * 1000)} m`, 'That is only the altitude. Add Earth\'s radius to get the distance from the center.'],
+         [F => `${fmt(RE)} m`, 'That is only Earth\'s radius. Add the altitude.']]),
+    },
+    g_orbit_v_eq: {
+      label: 'Where does v = √(GM/r) come from?',
+      when: F => F.kind === 'ov',
+      text: F => `From GMm/r² = mv²/r, cancel m and multiply by r to get v² = GM/r, so v = √(GM/r). Here GM = G × M_E = (${fmt(G)}) × (${fmt(ME)}) = ${fmt(G * ME)} m³/s². Then v = √((${fmt(G * ME)})/(${fmt(F.r, 4)})) = √(${fmt(G * ME / F.r, 4)}) = ${fmtSig(F.v, 3)} m/s. This is for a circular orbit.`,
+      check: mc('From GMm/r² = mv²/r, which gives the orbital speed?',
+        'v = √(GM/r)',
+        [['v = GM/r', 'That is v². You still need the square root.'],
+         ['v = √(GM/r²)', 'After cancelling m, only one factor of r is left on the bottom.']]),
+    },
+    g_orbit_T_eq: {
+      label: 'Where does T = 2π√(r³/GM) come from?',
+      when: F => F.kind === 'ot',
+      text: F => `From GM = 4π²r³/T², solve for T: T² = 4π²r³/GM, so T = 2π√(r³/GM). Here r³ = ${fmt(F.r ** 3, 4)} m³ and GM = ${fmt(G * ME)} m³/s², so T = 2π√(${fmt(F.r ** 3 / (G * ME), 4)}) = ${fmt(F.Ts, 4)} s. Divide by 60 to get minutes: ${fmt(F.Ts, 4)}/60 = ${fmtSig(F.Tm, 3)} min. This is for a circular orbit.`,
+      check: mc('Which expression gives the period of a circular orbit?',
+        'T = 2π√(r³/GM)',
+        [['T = 2π√(r²/GM)', 'The radius is cubed in Kepler\'s law.'],
+         ['T = 2π r³/GM', 'The square root is missing. T² = 4π²r³/GM.']]),
+    },
+    g_check: {
+      label: 'How can I check my answer?',
+      text: F => {
+        if (F.kind === 'fs') { const c = F.f / F.kd ** 2; return `Predict the direction first. The mass factor ${fmt(F.f)} ${F.f > 1 ? 'raises' : F.f < 1 ? 'lowers' : 'leaves unchanged'} the force, and the distance factor 1/${fmt(F.kd)}² = ${fmt(1 / F.kd ** 2)} ${F.kd > 1 ? 'lowers' : 'raises'} it. Together the factor is ${fmt(c)}, so the new force should be ${c > 1 ? 'bigger than' : c < 1 ? 'smaller than' : 'the same as'} ${F.F1} N, and ${fmt(F.F2)} N is.`; }
+        if (F.kind === 'gm') return `Check with the speed. The moon's speed is v = 2πr/T = 2π × ${fmtSig(F.r, 3)} / ${fmt(F.Ts, 4)} = ${fmt(2 * Math.PI * F.r / F.Ts, 4)} m/s. Then v²r should equal GM: ${fmt((2 * Math.PI * F.r / F.Ts) ** 2 * F.r, 4)} = ${fmt(F.GM, 4)} m³/s². If you asked for M, then M × G should give GM back.`;
+        if (F.kind === 'ov') return `Check with v²r = GM. Here v²r = ${fmt(F.v * F.v * F.r, 4)} and GM = G × M_E = ${fmt(G * ME, 4)} m³/s², so they match. As a second check, the orbit time is T = 2πr/v = ${fmtSig(2 * Math.PI * F.r / F.v / 60, 3)} min, which should agree with the period you get for the same altitude.`;
+        return `Check with the speed. The satellite travels 2πr in time T, so v = 2πr/T = ${fmt(2 * Math.PI * F.r / F.Ts, 4)} m/s. Then v²r should equal GM: ${fmt((2 * Math.PI * F.r / F.Ts) ** 2 * F.r, 4)} compared with G × M_E = ${fmt(G * ME, 4)} m³/s². They match.`;
+      },
+      check: mc(F => (F.kind === 'fs' ? 'The masses stay the same and the distance between them gets bigger. What should happen to the force?' : 'For a circular orbit, which quantity should equal GM?'),
+        F => (F.kind === 'fs' ? 'It gets smaller.' : 'v²r'),
+        [[F => (F.kind === 'fs' ? 'It gets bigger.' : 'v²/r'), F => (F.kind === 'fs' ? 'Distance is on the bottom of F = Gm₁m₂/d². More distance means less force.' : 'v² = GM/r, so GM = v²r, not v²/r.')],
+         [F => (F.kind === 'fs' ? 'It stays the same.' : 'vr'), F => (F.kind === 'fs' ? 'Distance is in the formula, so changing it changes the force.' : 'GM = v²r. The speed is squared.')]]),
+    },
+    g_units: {
+      label: 'Do the units work out?',
+      text: F => {
+        if (F.kind === 'fs') return `G has units N·m²/kg² and m₁m₂/d² has units kg²/m², so Gm₁m₂/d² has units N. Ratios have no units, so a ratio times an old force in newtons stays in newtons. Your answer ${fmt(F.F2)} N is a force.`;
+        if (F.kind === 'gm') return `GM = 4π²r³/T² has units m³/s², because r is in m and T is in s. The mass M = GM/G has units (m³/s²)/(N·m²/kg²) = kg. So ${F.askGM ? 'GM goes with m³/s²' : 'the mass goes with kg'}, and the 4π² has no unit.`;
+        if (F.kind === 'ov') return `GM/r has units (m³/s²)/m = m²/s², and its square root has units m/s. That is a speed, as it should be. If you see m²/s², you forgot the square root.`;
+        return `r³/GM has units m³/(m³/s²) = s², and its square root has units s. So T from the formula is in seconds. The question asks for minutes, so divide by 60.`;
+      },
+      check: mc(F => (F.kind === 'fs' ? 'What are the units of Gm₁m₂/d² with G in N·m²/kg², masses in kg and d in m?' : F.kind === 'gm' ? 'What are the units of 4π²r³/T² with r in m and T in s?' : F.kind === 'ov' ? 'What are the units of √(GM/r) with GM in m³/s² and r in m?' : 'What are the units of √(r³/GM) with r in m and GM in m³/s²?'),
+        F => (F.kind === 'fs' ? 'N' : F.kind === 'gm' ? 'm³/s²' : F.kind === 'ov' ? 'm/s' : 's'),
+        [[F => (F.kind === 'fs' ? 'N·m²' : F.kind === 'gm' ? 'm²/s²' : F.kind === 'ov' ? 'm²/s²' : 's²'), F => (F.kind === 'fs' ? 'The m² cancels with the 1/m² from the distance. The result is newtons.' : F.kind === 'gm' ? 'The radius is cubed, so there are three factors of meters.' : F.kind === 'ov' ? 'That is GM/r before the square root.' : 'That is r³/GM before the square root.')],
+         [F => (F.kind === 'fs' ? 'kg' : F.kind === 'gm' ? 'm³/s' : F.kind === 'ov' ? 'm/s²' : 'min'), F => (F.kind === 'fs' ? 'The formula gives a force, not a mass.' : F.kind === 'gm' ? 'The period is squared, so seconds are squared.' : F.kind === 'ov' ? 'That is an acceleration. A speed has no extra factor of 1/s.' : 'The formula gives seconds. Convert to minutes by dividing by 60 afterwards.')]]),
+    },
+    g_round: {
+      label: 'When do I round?',
+      when: F => F.kind === 'gm' || F.kind === 'ov' || F.kind === 'ot',
+      text: F => { const val = F.kind === 'gm' ? (F.askGM ? F.GM : F.M) : F.kind === 'ov' ? F.v : F.Tm, unit = F.kind === 'gm' ? (F.askGM ? 'm³/s²' : 'kg') : F.kind === 'ov' ? 'm/s' : 'min'; return `Keep the full digits on your calculator while you work, and round only the final answer to 3 significant figures. Here the unrounded value is ${fmt(val, 6)} ${unit}, which rounds to ${fmtSig(val, 3)} ${unit}. Rounding early, for example the radius or the period, can change the third digit.`; },
+      check: mc('When should you round to 3 significant figures?',
+        'Only at the end, on the final answer.',
+        [['After every step.', 'Rounding at each step builds up error and can change the third digit.'],
+         ['Never, always give all the digits.', 'The question asks for 3 sig figs, so the final answer should be rounded to that.']]),
+    },
+  },
+};
+
+// Which chips show under each hint step (0 Concept, 1 Formula and plug-ins, 2 Worked solution).
+// Chips are filtered by their own when(facts), then limited to 4 per step.
+const CHIP_PLAN = {
+  dir: [
+    ['why_center', 'perp_force', 'no_force_straight', 'not_separate'],
+    ['find_center', 'tangent_def', 'sense_matters'],
+    ['check_perp', 'why_not_out'],
+  ],
+  acc: [
+    ['why_accel', 'what_measures', 'not_extra_force'],
+    ['why_this_eq', 'radius_vs_diam', 'rearrange', 'units_cm', 'why_square_v', 'why_r_bottom'],
+    ['sanity_check', 'units_check', 'force_from_a'],
+  ],
+  per: [
+    ['what_is_T', 'why_inverse', 'why_circumference', 'what_is_rpm'],
+    ['why_v_eq', 'why_divide_60', 'what_is_hz', 'why_divide_time', 'why_combine', 'speed_vs_period'],
+    ['check_answer', 'units_check', 'sense_check', 'why_pi_ten'],
+  ],
+  hill: [
+    ['h_center', 'h_net_not_extra', 'h_lighter', 'h_liftoff'],
+    ['h_why_sign_hill', 'h_why_sign_valley', 'h_mv2', 'h_compare', 'h_mass_cancel', 'h_sqrt_gr'],
+    ['h_check_N', 'h_units', 'h_not_weightless'],
+  ],
+  fric: [
+    ['f_supplies', 'f_static', 'f_max', 'f_slide'],
+    ['f_mass_cancel', 'f_solve_mu', 'f_solve_v', 'f_kmh'],
+    ['f_check', 'f_sense', 'f_units'],
+  ],
+  vert: [
+    ['v_center', 'v_net_not_extra', 'v_one_way', 'v_weight_feel', 'v_min_speed'],
+    ['v_eq', 'v_compute', 'v_period', 'v_mintop_eq', 'v_sqrt'],
+    ['v_check', 'v_compare_tb', 'v_units'],
+  ],
+  ratio: [
+    ['r_why_ratio', 'r_hold_fixed', 'r_what_exp'],
+    ['r_factor', 'r_linear', 'r_square', 'r_inverse', 'r_zero', 'r_apply'],
+    ['r_direction', 'r_check', 'r_rule_out'],
+  ],
+  kep: [
+    ['k_same_body', 'k_meaning', 'k_earth_ref'],
+    ['k_ratio_form', 'k_three_halves', 'k_two_thirds', 'k_units_AU', 'k_gle_reasoning', 'k_gle_formulas'],
+    ['k_check', 'k_direction', 'k_not_linear'],
+  ],
+  grav: [
+    ['g_law', 'g_inverse_square', 'g_both_masses', 'g_orbit_force', 'g_what_is_GM', 'g_m_cancels'],
+    ['g_ratio_force', 'g_g_cancels', 'g_gm_eq', 'g_T_secs', 'g_M_from_GM', 'g_r_from_center', 'g_orbit_v_eq', 'g_orbit_T_eq'],
+    ['g_check', 'g_units', 'g_round'],
+  ],
+};
+const RATIO_REL = EXPLANATIONS.ratio._rel;
+// Which relationship a ratio problem uses, keyed by what changes, what is asked, and the exponent.
+const RATIO_KEY = {
+  'radius|speed|1': 'turn_v', 'radius|centripetal acceleration|1': 'turn_a', 'radius|period|0': 'turn_T',
+  'radius|centripetal acceleration|-1': 'curve_a_r', 'radius|minimum friction coefficient needed|-1': 'curve_mu_r',
+  'speed|centripetal acceleration|2': 'curve_a_v', 'speed|net force needed|2': 'curve_F_v',
+  'frequency|speed|1': 'fan_v_f', 'frequency|centripetal acceleration|2': 'fan_a_f', 'frequency|period|-1': 'fan_T_f',
+};
+const hillOwn = F => (F.kind === 'hn' ? { hill: F.hill, N: F.N } : { hill: true, N: F.Nh });
+const plain = s => String(s).replace(/<sup>(.*?)<\/sup>/g, '^$1').replace(/<[^>]+>/g, '');
+function chipsFor(p, step) {
+  const plan = CHIP_PLAN[p.skill], ex = EXPLANATIONS[p.skill];
+  if (!plan || !ex || !p.facts) return [];
+  return (plan[step] || []).filter(id => ex[id] && (!ex[id].when || ex[id].when(p.facts))).slice(0, 4);
 }
 
 /* =====================================================================
@@ -2055,6 +3373,7 @@ function renderMissed() {
         <span class="text-body-secondary">${i + 1}.</span>
         <span class="badge text-bg-primary">${SK[m.skill] ? SK[m.skill].name : esc(m.skill)}</span>
         ${m.source === 'test' ? '<span class="badge text-bg-secondary">Practice test</span>' : ''}
+        ${m.source === 'why' ? '<span class="badge text-bg-info">Why? check</span>' : ''}
         <span class="ms-auto text-body-secondary">${fmtTime(m.t)}</span>
       </div>
       <div class="mb-2">${safeHTML(m.prompt)}</div>
@@ -2179,11 +3498,63 @@ function renderCoach() {
   }
   const used = p.hintsUsed, base = p.xp || 20;
   let h = '';
-  for (let i = 0; i < used; i++) h += `<div class="hint-item"><div class="small text-body-secondary">Hint ${i + 1}: ${HINT_NAMES[i]}</div><div>${p.hints[i]}</div></div>`;
+  for (let i = 0; i < used; i++) h += `<div class="hint-item"><div class="small text-body-secondary">Hint ${i + 1}: ${HINT_NAMES[i]}</div><div>${p.hints[i]}</div>${whyHTML(p, i)}</div>`;
   if (!p.done && used < 3) h += `<button class="btn btn-outline-info w-100" id="btn-hint"><kbd>H</kbd>Hint ${used + 1}: ${HINT_NAMES[used]}</button>`;
   if (!p.done) h += `<div class="small text-body-secondary mt-2">Worth ${Math.round(base * HINT_MULT[used])} XP if you get it now.${used >= 2 ? ' More than 1 hint resets mastery progress.' : ''}</div>`;
   box.innerHTML = h;
   $('#btn-hint')?.addEventListener('click', useHint);
+  box.querySelectorAll('.why-chip').forEach(b => b.addEventListener('click', () => toggleWhy(b.dataset.chip)));
+  box.querySelectorAll('.why-choice').forEach(b => b.addEventListener('click', () => pickWhy(b.dataset.chip, +b.dataset.i)));
+}
+
+/* "Why?" chips under each revealed hint. State lives on the current problem only. */
+function chipState(p, id) { p.chips ||= {}; return (p.chips[id] ||= { open: false, order: null, picked: null }); }
+function whyHTML(p, step) {
+  const ids = chipsFor(p, step);
+  if (!ids.length) return '';
+  const ex = EXPLANATIONS[p.skill];
+  const row = ids.map(id => { const open = chipState(p, id).open;
+    return `<button type="button" class="btn btn-sm rounded-pill why-chip ${open ? 'btn-info' : 'btn-outline-info'}" data-chip="${id}" aria-expanded="${open}">${esc(ex[id].label)}</button>`; }).join('');
+  return `<div class="d-flex flex-wrap gap-2 mt-2" role="group" aria-label="Why? questions">${row}</div>${ids.filter(id => chipState(p, id).open).map(id => whyBox(p, id)).join('')}`;
+}
+function whyBox(p, id) {
+  const c = EXPLANATIONS[p.skill][id], st = chipState(p, id), F = p.facts, chk = buildCheck(c.check, F);
+  if (!st.order) st.order = shuffle(chk.choices.map((_, i) => i));
+  const done = st.picked !== null;
+  let h = `<div class="why-box mt-2"><div>${safeHTML(c.text(F))}</div><div class="mt-3"><div class="small text-body-secondary">Check your understanding</div><div class="mb-2">${safeHTML(chk.q)}</div>`;
+  for (const ci of st.order) {
+    const ch = chk.choices[ci];
+    const cls = !done ? 'btn-outline-secondary' : ch.ok ? 'btn-success' : ci === st.picked ? 'btn-danger' : 'btn-outline-secondary';
+    h += `<button type="button" class="btn btn-sm ${cls} d-block text-start mb-1 why-choice" data-chip="${id}" data-i="${ci}" ${done ? 'disabled' : ''}>${safeHTML(ch.t)}</button>`;
+  }
+  if (done) {
+    const ch = chk.choices[st.picked];
+    h += ch.ok ? `<div class="small text-success mt-1">Correct. +${WHY_XP} XP</div>`
+      : `<div class="small mt-1"><span class="text-danger">Not quite.</span> ${safeHTML(ch.msg)} The right answer: ${safeHTML(chk.choices.find(x => x.ok).t)}. Saved to Missed problems.</div>`;
+  }
+  return h + '</div></div>';
+}
+function toggleWhy(id) {
+  const p = P.cur; if (!p) return;
+  const st = chipState(p, id); st.open = !st.open;
+  renderCoach();
+  document.querySelector(`#coach-box .why-chip[data-chip="${id}"]`)?.focus();
+}
+function pickWhy(id, ci) {
+  const p = P.cur; if (!p) return;
+  const st = chipState(p, id); if (st.picked !== null) return;
+  const c = EXPLANATIONS[p.skill][id], chk = buildCheck(c.check, p.facts), ch = chk.choices[ci];
+  if (!ch) return;
+  st.picked = ci;
+  if (ch.ok) addXP(WHY_XP);
+  else {
+    S.missed.unshift({ t: Date.now(), date: todayStr(), skill: p.skill, gi: p.gi, prompt: `Why? check (${c.label}) ${chk.q}`,
+      given: plain(ch.t), correct: chk.choices.find(x => x.ok).t, msg: ch.msg, source: 'why' });
+    if (S.missed.length > MISSED_MAX) S.missed.length = MISSED_MAX;
+    renderNav();
+  }
+  save(); renderCoach();
+  document.querySelector(`#coach-box .why-chip[data-chip="${id}"]`)?.focus();
 }
 function renderSession() {
   const st = sk(P.cur.skill), prog = st.mastered ? 100 : Math.min(st.qual, 5) * 20;
@@ -2269,13 +3640,13 @@ document.addEventListener('keydown', e => {
   const tag = e.target.tagName;
   if (e.key === 'Enter') {
     if (e.target.id === 'btn-worked' || e.target.classList.contains('coach-toggle') || e.target.closest('.dropdown-menu, .navbar')) return;
-    if (e.target.id === 'btn-hint') return;
+    if (e.target.closest('#coach-box')) return;
     e.preventDefault(); onEnter(); return;
   }
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   // "h" is never part of a valid answer, so it works as the hint key even inside the answer box.
   if ((e.key === 'h' || e.key === 'H') && P.cur && !P.cur.done && (e.target.id === 'ans' || !['INPUT', 'SELECT', 'TEXTAREA'].includes(tag))) { e.preventDefault(); useHint(); return; }
-  if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+  if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || e.target.closest('#coach-box')) return;
   if (/^[1-9]$/.test(e.key) && P.cur && P.cur.type === 'mc' && !P.cur.done) { e.preventDefault(); submitAnswer(+e.key - 1); }
 });
 document.querySelectorAll('[data-go]').forEach(a => a.addEventListener('click', e => {
@@ -2295,9 +3666,80 @@ $('#reset-confirm').onclick = () => { bootstrap.Modal.getOrCreateInstance('#rese
 /* =====================================================================
    12. Self-test (console only)
    ===================================================================== */
+// Checks the facts behind the "Why?" chips against the problem's own answer, then every chip it would show.
+function factsMismatch(p) {
+  const F = p.facts, near = (x, y) => Math.abs(x - y) <= 1e-9 * Math.max(1, Math.abs(y));
+  switch (F.kind) {
+    case 'clock': case 'vel': case 'break': return p.choices[p.answer] === DIR_LABEL[F.ansDir] && F.ansDir === (F.kind === 'break' ? F.velD : F.inD) ? '' : 'direction fact disagrees with answer';
+    case 'find': return near(p.answer, F.v * F.v / F.r) && near(F.a, p.answer) ? '' : 'acc find';
+    case 'speed': return near(p.answer, F.v) && near(F.v * F.v / F.r, F.a) ? '' : 'acc speed';
+    case 'radius': return near(p.answer, F.r) && near(F.v * F.v / F.r, F.a) ? '' : 'acc radius';
+    case 'sig': return near(F.a, F.v * F.v / F.r) && near(F.F, F.m * F.a) && near(p.answer, F.askF ? F.F : F.a) && near(F.r, F.rcm / 100) ? '' : 'acc sig';
+    case 'rpm': return near(F.f, F.rpm / 60) && near(F.T, 60 / F.rpm) && near(F.T * F.f, 1) && near(p.answer, F.askT ? F.T : F.f) ? '' : 'per rpm';
+    case 'ft': return near(F.f, F.n / F.t) && near(F.T, F.t / F.n) && near(F.T * F.f, 1) && near(p.answer, F.askT ? F.T : F.f) ? '' : 'per ft';
+    case 'vT': case 'vSig': return near(F.v, 2 * Math.PI * F.r / F.T) && near(p.answer, F.v) && near(F.f * F.T, 1) ? '' : 'per v';
+    case 'vRpm': return near(F.v, 2 * Math.PI * F.r * F.f) && near(p.answer, F.v) && near(F.f * F.T, 1) && near(F.f, F.rpm / 60) ? '' : 'per vRpm';
+    case 'aT': return near(F.aExact, 4 * Math.PI ** 2 * F.r / (F.T * F.T)) && near(p.answer, F.aExact) && Math.abs(F.clean - F.aExact) <= 0.02 * F.aExact && near(F.v * F.v / F.r, F.aExact) ? '' : 'per aT';
+    case 'hcmp': return near(F.Fn, F.m * F.v * F.v / F.r) && near(F.a, F.v * F.v / F.r) && near(F.mg, F.m * g) && near(F.Nh, F.mg - F.Fn) && near(F.Nv, F.mg + F.Fn) && F.Nh > 0
+      && p.answer === (Math.abs(F.A - F.B) < 1e-9 ? 2 : (F.A > F.B ? 0 : 1)) && F.ans === p.answer ? '' : 'hill compare';
+    case 'hn': return near(F.Fn, F.m * F.v * F.v / F.r) && near(F.a, F.v * F.v / F.r) && near(F.mg, F.m * g) && near(F.N, F.hill ? F.mg - F.Fn : F.mg + F.Fn) && F.N > 0 && near(p.answer, F.N) ? '' : 'hill N';
+    case 'hmax': return near(F.v * F.v, g * F.r) && near(p.answer, F.v) ? '' : 'hill max';
+    case 'mu': case 'muSig': return near(F.mu, F.v * F.v / (F.r * g)) && near(p.answer, F.mu) ? '' : 'fric mu';
+    case 'muKmh': return near(F.mu, F.v * F.v / (F.r * g)) && near(F.v, F.kmh / 3.6) && near(p.answer, F.mu) ? '' : 'fric muKmh';
+    case 'vmax': return near(F.mu * g * F.r, F.v * F.v) && near(F.kmh, F.v * 3.6) && near(p.answer, F.inKmh ? F.kmh : F.v) ? '' : 'fric vmax';
+    case 'tens': return near(F.a, F.v * F.v / F.r) && near(F.Fn, F.m * F.a) && near(F.Wt, F.m * g) && near(F.T, F.top ? F.Fn - F.Wt : F.Fn + F.Wt) && F.T > 0 && near(p.answer, F.T) ? '' : 'vert tension';
+    case 'mintop': return near(F.v * F.v, g * F.r) && near(p.answer, F.v) ? '' : 'vert min top';
+    case 'fer': return near(F.Wt, F.m * g) && near(F.N, F.top ? F.m * (g - F.a) : F.m * (g + F.a)) && F.N > 0 && near(p.answer, F.N) && Math.abs(F.Nc - F.N) <= 0.02 * F.N && Math.abs(F.aClean - F.a) <= 0.02 * F.a && (F.usePeriod ? F.T > 0 : near(F.a, F.v * F.v / F.r)) ? '' : 'vert ferris';
+    case 'rmc': { const R = EXPLANATIONS.ratio._rel[F.rel]; return R && R.exp === F.exp && near(F.factor, F.k ** F.exp) && p.choices[p.answer] === factorLabel(F.factor) ? '' : 'ratio mc'; }
+    case 'rnum': { const R = EXPLANATIONS.ratio._rel[F.rel]; return R && R.exp === F.exp && near(F.new, F.old * F.k ** F.exp) && near(p.answer, F.new) && (F.rel === 'turn_v' ? near(F.v1 / F.r1, F.v2 / F.r2) : near(F.old, F.v * F.v / F.r)) ? '' : 'ratio num'; }
+    case 'kT': return near(F.T2, F.T1 * F.k ** 1.5) && near(p.answer, F.T2) ? '' : 'kep T';
+    case 'kR': return near(F.R2, F.R1 * F.Rf) && near(F.Rf ** 3, F.tf ** 2) && near(p.answer, F.R2) ? '' : 'kep R';
+    case 'kSunT': return near(F.T, F.R ** 1.5) && near(p.answer, F.T) ? '' : 'kep sun T';
+    case 'kSunR': return near(F.R ** 3, F.T * F.T) && near(p.answer, F.R) ? '' : 'kep sun R';
+    case 'kGLE': return p.answer === ({ period: 0, speed: 1, ratio: 2, g: 1 })[F.which] && F.ans === p.answer && near(F.r2, F.r1 * F.k) ? '' : 'kep gle';
+    case 'fs': return near(F.F2, F.F1 * F.f / F.kd ** 2) && near(p.answer, F.F2) ? '' : 'grav fscale';
+    case 'gm': return near(F.GM, 4 * Math.PI ** 2 * F.r ** 3 / (F.Ts * F.Ts)) && near(F.Ts, F.Tg * F.per) && near(F.M, F.GM / G) && near(p.answer, F.askGM ? F.GM : F.M) ? '' : 'grav gm';
+    case 'ov': return near(F.r, RE + F.h * 1000) && near(F.v, Math.sqrt(G * ME / F.r)) && near(p.answer, F.v) ? '' : 'grav orbit v';
+    case 'ot': return near(F.r, RE + F.h * 1000) && near(F.Ts, 2 * Math.PI * Math.sqrt(F.r ** 3 / (G * ME))) && near(F.Tm, F.Ts / 60) && near(p.answer, F.Tm) ? '' : 'grav orbit T';
+    default: return 'unknown facts kind ' + F.kind;
+  }
+}
+function whyChecks(p, f) {
+  const plan = CHIP_PLAN[p.skill];
+  if (!plan) return;
+  if (!p.facts) return f('missing facts');
+  for (const [k, v] of Object.entries(p.facts)) if (typeof v === 'number' && !Number.isFinite(v)) f(`fact ${k} not finite`);
+  const bad = factsMismatch(p); if (bad) return f(bad);
+  for (let s = 0; s < 3; s++) {
+    const ids = chipsFor(p, s);
+    if (ids.length < 2 || ids.length > 4) f(`step ${s} has ${ids.length} chips`);
+    for (const id of ids) {
+      const c = EXPLANATIONS[p.skill][id];
+      let t, chk;
+      try { t = c.text(p.facts); chk = buildCheck(c.check, p.facts); } catch (e) { f(`chip ${id} threw ${e.message}`); continue; }
+      const all = [c.label, t, chk.q, ...chk.choices.map(x => x.t + ' ' + x.msg)].join(' ');
+      if (/NaN|undefined|Infinity|\[object|null/.test(all)) f(`chip ${id} has a bad number or value: ${all.slice(0, 80)}`);
+      if (/[\u2014\u2013]/.test(all)) f(`chip ${id} has a dash`);
+      const n = (t.match(/[.?!](?=\s|$)/g) || []).length;
+      if (n < 3 || n > 5) f(`chip ${id} explanation has ${n} sentences`);
+      if (chk.choices.filter(x => x.ok).length !== 1) f(`chip ${id} needs exactly one correct choice`);
+      if (chk.choices.length < 3 || new Set(chk.choices.map(x => x.t)).size !== chk.choices.length) f(`chip ${id} choices are too few or duplicated`);
+      if (chk.choices.some(x => !x.ok && !x.msg)) f(`chip ${id} wrong choice has no message`);
+      if (/\bcentripetal force\b/i.test(t) && !/not (an extra|a separate|its own)|No\.|name for|separate centripetal/i.test(t)) f(`chip ${id} mentions centripetal force without saying it is not separate`);
+    }
+  }
+}
+function planChecks(fails) {
+  for (const [skill, plan] of Object.entries(CHIP_PLAN)) {
+    const seen = new Set();
+    plan.flat().forEach(id => { if (!EXPLANATIONS[skill]?.[id]) fails.push(`${skill}: hint plan uses missing chip ${id}`); if (seen.has(id)) fails.push(`${skill}: chip ${id} listed twice`); seen.add(id); });
+    for (const id of Object.keys(EXPLANATIONS[skill] || {}).filter(k => k[0] !== '_')) if (!seen.has(id)) fails.push(`${skill}: chip ${id} is never shown`);
+  }
+}
 function selfTest() {
   const t0 = performance.now(), fails = [], banned = /[\u2014\u2013]/;
   let n = 0;
+  planChecks(fails);
   for (const s of SKILLS) {
     s.gens.forEach((gen, gi) => {
       let bad = 0;
@@ -2308,6 +3750,7 @@ function selfTest() {
         try { p = makeProblem(s.id, gi); } catch (e) { f('threw ' + e.message); continue; }
         if (!Array.isArray(p.hints) || p.hints.length !== 3 || p.hints.some(h => !h)) f('needs 3 hints');
         if (!p.why) f('missing why line');
+        whyChecks(p, f);
         if (banned.test([p.prompt, p.why, ...p.hints, ...(p.choices || []), ...p.traps.map(t => t.msg)].join(' '))) f('dash in copy');
         if (p.type === 'num') {
           if (!Number.isFinite(p.answer)) { f('answer not finite: ' + p.answer); continue; }
